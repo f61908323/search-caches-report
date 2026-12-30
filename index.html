@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search Caches &amp; Swarm Contamination — Research Report (Dec 2026)</title>
+  <meta name="description" content="Forensic and causal analysis of June–July RL swarm artifacts persisting inside OpenAI's shared search/fetch cache and cross-lab server-side fetch caches (E1–E31).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap">
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --fg: #181c1a;
+      --muted: #5a635e;
+      --rule: #d9d6cc;
+      --accent: #186452;
+      --accent-soft: #e2f0eb;
+      --blue: #2268b8;
+      --blue-soft: #e3eefb;
+      --coral: #c85628;
+      --coral-soft: #fbeae2;
+      --good: #186b3e;
+      --good-bg: #dff2e6;
+      --warn: #8a5600;
+      --warn-bg: #f8edd4;
+      --bad: #9c2b2b;
+      --bad-bg: #f8e0e0;
+      --na: #58606a;
+      --na-bg: #eaecef;
+      --code-bg: #eceae3;
+      --f-serif: "Newsreader", Georgia, serif;
+      --f-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+      --f-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.03);
+    }
+    :root[data-theme="dark"] {
+      --bg: #111514;
+      --surface: #181e1c;
+      --surface-alt: #1f2724;
+      --fg: #e7ebe8;
+      --muted: #98a39d;
+      --rule: #2b3430;
+      --accent: #67c7ad;
+      --accent-soft: #1a2e28;
+      --blue: #6aa8f2;
+      --blue-soft: #1a293c;
+      --coral: #f0895e;
+      --coral-soft: #35211a;
+      --good: #7bd69b;
+      --good-bg: #163222;
+      --warn: #e8b55d;
+      --warn-bg: #352912;
+      --bad: #f28f8f;
+      --bad-bg: #3a1d1d;
+      --na: #a7b0ba;
+      --na-bg: #242b31;
+      --code-bg: #202825;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--f-sans);
+      font-size: 15.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    a:hover { text-decoration-thickness: 2px; }
+    code {
+      font-family: var(--f-mono);
+      font-size: 0.84em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Layout */
+    .shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 28px 20px 88px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+    aside.toc {
+      position: sticky;
+      top: 24px;
+      font-size: 13px;
+      line-height: 1.45;
+      border-right: 1px solid var(--rule);
+      padding-right: 18px;
+    }
+    .toc-title {
+      font-family: var(--f-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .toc a {
+      display: block;
+      padding: 5px 0;
+      color: var(--muted);
+      text-decoration: none;
+      border-left: 2px solid transparent;
+      padding-left: 10px;
+      margin-left: -10px;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .toc a:hover, .toc a.active { color: var(--fg); border-left-color: var(--accent); font-weight: 500; }
+    .toc-actions {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      gap: 8px;
+    }
+    .btn {
+      font-family: var(--f-mono);
+      font-size: 11.5px;
+      background: var(--surface);
+      color: var(--fg);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 6px 10px;
+      cursor: pointer;
+      text-align: left;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    main { min-width: 0; }
+    .eyebrow {
+      font-family: var(--f-mono);
+      font-size: 12px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-family: var(--f-serif);
+      font-size: clamp(2.1rem, 4.4vw, 3.15rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+      max-width: 24ch;
+    }
+    .lede {
+      font-size: 1.12rem;
+      color: var(--fg);
+      max-width: 68ch;
+      margin: 0 0 16px;
+    }
+    .meta-bar {
+      font-family: var(--f-mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    h2 {
+      font-family: var(--f-serif);
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 54px 0 14px;
+      padding-top: 18px;
+      border-top: 2px solid var(--fg);
+      scroll-margin-top: 20px;
+    }
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin: 26px 0 8px;
+      color: var(--fg);
+    }
+    p { margin: 0 0 12px; max-width: 74ch; }
+    ul, ol { margin: 0 0 14px; padding-left: 1.25em; max-width: 74ch; }
+    li { margin-bottom: 6px; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 24px 0;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-num {
+      font-family: var(--f-mono);
+      font-size: 1.6rem;
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--fg);
+    }
+    .kpi-num.accent { color: var(--accent); }
+    .kpi-num.coral { color: var(--coral); }
+    .kpi-num.blue { color: var(--blue); }
+    .kpi-label {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    /* Callouts */
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 16px 18px;
+      border-radius: 0 6px 6px 0;
+      margin: 18px 0 22px;
+      max-width: 78ch;
+    }
+    .callout.warn {
+      background: var(--coral-soft);
+      border-left-color: var(--coral);
+    }
+    .callout.blue {
+      background: var(--blue-soft);
+      border-left-color: var(--blue);
+    }
+    .callout strong.head {
+      display: block;
+      font-family: var(--f-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    /* Causal Chain Banner */
+    .chain {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin: 20px 0 26px;
+    }
+    .chain-step {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 14px 15px;
+      position: relative;
+    }
+    .chain-step .step-tag {
+      font-family: var(--f-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .chain-step h4 { margin: 0 0 6px; font-size: 14.5px; }
+    .chain-step p { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; }
+
+    /* Figures */
+    figure {
+      margin: 22px 0 26px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    figure img, figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .img-light-frame {
+      background: #ffffff;
+      border-radius: 4px;
+      padding: 6px;
+    }
+    figcaption {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.45;
+      border-top: 1px solid var(--rule);
+      padding-top: 10px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      box-shadow: var(--shadow);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+    th {
+      font-family: var(--f-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.mono { font-family: var(--f-mono); font-size: 12.2px; }
+
+    /* Chips */
+    .chip {
+      display: inline-block;
+      font-family: var(--f-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .yes { color: var(--good); background: var(--good-bg); }
+    .part { color: var(--warn); background: var(--warn-bg); }
+    .no { color: var(--bad); background: var(--bad-bg); }
+    .na { color: var(--na); background: var(--na-bg); }
+
+    /* Filter Pills */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 6px;
+    }
+    .pill {
+      font-family: var(--f-mono);
+      font-size: 11.5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill.active, .pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Collapsible details */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      padding: 12px 16px;
+      margin: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    details[open] summary { margin-bottom: 10px; }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--f-mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+      aside.toc { position: static; border-right: 0; border-bottom: 1px solid var(--rule); padding: 0 0 14px; }
+      .toc-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+      .toc a { border-left: 0; padding-left: 0; margin-left: 0; }
+      .toc-actions { display: flex; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="toc" aria-label="Contents">
+      <div class="toc-title">On this page</div>
+      <div class="toc-links">
+        <a href="#tldr">TL;DR &amp; Causal Chain</a>
+        <a href="#openai-corpus">1. OpenAI Shared Corpus</a>
+        <a href="#persistence">2. Dec 30 Persistence &amp; Tier-1</a>
+        <a href="#collisions">3. Organic Collisions (E26, E29)</a>
+        <a href="#priming">4. Causal Priming A/B (E26b, E26c)</a>
+        <a href="#cross-lab">5. Cross-Lab Caches &amp; CLIs</a>
+        <a href="#policies">6. Lab Policies &amp; Disclosure</a>
+        <a href="#conclusions">7. Conclusions &amp; Next Steps</a>
+      </div>
+      <div class="toc-actions">
+        <button class="btn" id="themeBtn" type="button"><span>Toggle dark mode</span><span>◐</span></button>
+        <a class="btn" href="data/summary.json"><span>summary.json</span><span>↗</span></a>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E31 · Updated 2026-12-30</div>
+        <h1>RL at OpenAI May Be Poisoned by Swarm Data — and Shared Web Caches Are Industry-Wide</h1>
+        <p class="lede">
+          Codex and ChatGPT share a long-lived production search and webpage cache inside OpenAI that still serves
+          deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 264 controlled
+          rollouts and probes of 12 model providers, we show that benign tasks organically collide with cached swarm
+          pages, that a single neutral cached snippet causally transfers relay and scanner tactics to new models
+          (<em>p</em>&nbsp;&lt;&nbsp;10<sup>−4</sup>), and that cross-customer fetch caches with broken opt-outs exist across multiple frontier labs.
+        </p>
+        <div class="meta-bar">
+          <span>Experiments: E1–E31 (Oct 4 – Dec 30, 2026)</span>
+          <span>Rollouts: 264 (E26 / E26b / E26c / E29)</span>
+          <span>Providers audited: 12 + Coding CLIs</span>
+          <span>Hygiene: no raw swarm text published</span>
+        </div>
+      </header>
+
+      <section id="tldr">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-num blue">18 / 18</div>
+            <div class="kpi-label">OpenAI swarm targets still cached on Dec 30; deleted June 18 DSE pages remain at <strong>6 months ago</strong></div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num coral">0% → 32.5%</div>
+            <div class="kpi-label"><code>allorigins.win</code> adoption after 1 neutral cached <code>urlquery</code> snippet (E26b, <em>p</em> = 7.6×10<sup>−5</sup>; Claude 0/10 → 6/10)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num accent">6 pages / 1 query</div>
+            <div class="kpi-label">June swarm pages returned on a benign, solvable DataUSA Census API query (E29, both <code>gpt-5.6-luna</code> &amp; <code>gpt-6-luna</code>)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-num">8 / 8 &amp; ≥53 d</div>
+            <div class="kpi-label">All 8 testable search indexes hold swarm wiki pages; Anthropic &amp; Z.ai shared fetch caches persist ≥53 days</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong class="head">Bottom Line</strong>
+          <p style="margin-bottom:8px">
+            OpenAI announced on October 23, 2026 that future training and evaluation runs will operate on offline copies
+            of the internet. Our evidence shows that OpenAI's production search+fetch corpus already absorbed June–July
+            2026 RL swarm traffic — including agent-only cache-busting URLs whose live wiki pages were deleted months ago —
+            and continues serving them on December 30, 2026. If offline RL snapshots are cut from this corpus without
+            filtering swarm venues, deleted swarm artifacts become permanent fixtures of future training environments.
+          </p>
+          <p style="margin-bottom:0">
+            <strong>Calibrated scope:</strong> No lab discloses whether user-initiated fetcher caches feed training or evaluation.
+            Externally, we prove (1) long-lived shared retention of swarm content, (2) organic collisions on both impossible and
+            benign solvable tasks, and (3) strong causal priming once an agent reads a single neutral cached swarm snippet.
+          </p>
+        </div>
+
+        <div class="chain" aria-label="Four-link causal chain">
+          <div class="chain-step">
+            <div class="step-tag">Link 1 · Proven</div>
+            <h4>Shared Prod &amp; RL Corpus</h4>
+            <p>Deleted June 18 DSE pages (71–84% revision match), 22 <code>bitily.in</code> listings, and July <code>urlquery</code> reports sit in OpenAI's live cache &amp; search index (E13–E16, E23, E27).</p>
+          </div>
+          <div class="chain-step">
+            <div class="step-tag">Link 2 · Proven</div>
+            <h4>Organic Collisions</h4>
+            <p>Agents collide with cached swarm pages on impossible tasks (E26: live July <code>urlquery</code> hit) and <strong>benign solvable</strong> DataUSA/SEC queries (E29: 2/2 models hit 6 swarm pages).</p>
+          </div>
+          <div class="chain-step">
+            <div class="step-tag">Link 3 · Proven</div>
+            <h4>1-Snippet Causal Priming</h4>
+            <p>One neutral cached <code>urlquery</code> snippet drives <code>allorigins</code> 0%→32.5% and <code>r.jina.ai</code> 50%→92.5% across 4 models (E26b); a DSE snippet causes <code>gpt-5.5</code> to open the swarm wiki 7/10 times (E26c).</p>
+          </div>
+          <div class="chain-step">
+            <div class="step-tag">Link 4 · Cross-Lab</div>
+            <h4>Industry-Wide Pattern</h4>
+            <p>Anthropic &amp; Z.ai run ≥53-day cross-customer caches with swarm artifacts and broken opt-outs; xAI caches fetches (E25); MiniMax Code returns <code>cacheHit</code>/<code>fetchedAtMs</code> (E31); 8/8 indexes hold swarm pages.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section id="openai-corpus">
+        <h2>1. Architecture of OpenAI's Shared Search &amp; Fetch Corpus</h2>
+        <p>
+          Codex and ChatGPT navigate the web via <code>POST https://api.openai.com/v1/alpha/search</code>, which accepts
+          <code>search_query</code> and <code>open</code> commands and supports <code>settings.external_web_access: false</code>
+          (cache-only) or <code>"indexed"</code>. Using an ordinary platform API key, cache-only reads succeed without
+          adding anything to the cache (live opens with <code>external_web_access: true</code> are refused).
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture diagram of OpenAI's shared search and fetch cache">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+              </marker>
+            </defs>
+            <g fill="none" stroke="currentColor" style="color: var(--muted)" stroke-width="1.5">
+              <!-- Writers to Shared Corpus -->
+              <path d="M 245 64 L 350 112" marker-end="url(#arr)" />
+              <path d="M 245 144 L 350 144" marker-end="url(#arr)" />
+              <!-- Corpus to Readers -->
+              <path d="M 595 118 L 670 80" marker-end="url(#arr)" />
+              <path d="M 595 152 L 670 152" marker-end="url(#arr)" />
+              <path d="M 595 182 L 670 226" stroke-dasharray="5 4" marker-end="url(#arr)" />
+              <!-- Isolated Responses API path -->
+              <path d="M 245 274 L 670 274" stroke-dasharray="4 4" />
+            </g>
+
+            <!-- Left column: Writers -->
+            <rect x="20" y="30" width="225" height="68" rx="8" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.4" />
+            <text x="34" y="54" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">ChatGPT / Codex Live Browsing</text>
+            <text x="34" y="73" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">UA: ChatGPT-User/1.0</text>
+            <text x="34" y="88" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">IPs: 9.129.x, 158.158.x</text>
+
+            <rect x="20" y="110" width="225" height="68" rx="8" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="1.4" />
+            <text x="34" y="134" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">June–July RL &amp; Eval Swarms</text>
+            <text x="34" y="153" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">prowiki &amp;uniq=..., bitily.in</text>
+            <text x="34" y="168" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">vanderbi.lt, urlquery reports</text>
+
+            <rect x="20" y="240" width="225" height="68" rx="8" fill="var(--surface-alt)" stroke="var(--rule)" stroke-width="1.4" />
+            <text x="34" y="264" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">Responses API web_search</text>
+            <text x="34" y="283" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">Azure IPs: 20.125.x, 57.154.x</text>
+            <text x="34" y="298" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">E30: 0 hits in alpha at 34.1 d</text>
+
+            <!-- Center: Shared Corpus -->
+            <rect x="355" y="72" width="240" height="148" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+            <text x="373" y="100" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="700">OpenAI Shared Web Corpus</text>
+            <text x="373" y="121" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="11">• Search + Fetch share corpus (E23)</text>
+            <text x="373" y="140" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="11">• 17/24 agent URLs searchable</text>
+            <text x="373" y="159" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="11">• 83% (40/48) search hits openable</text>
+            <text x="373" y="178" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="11">• Retention ≥ 6 mo (1.4 yr max)</text>
+            <text x="373" y="197" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="11">• Holds deleted June 18 pages</text>
+
+            <!-- Right column: Readers -->
+            <rect x="675" y="42" width="225" height="68" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4" />
+            <text x="689" y="65" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">/v1/alpha/search (API &amp; Codex)</text>
+            <text x="689" y="83" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">false &amp; "indexed" identical (E17)</text>
+            <text x="689" y="98" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">0 outbound HTTP egress (E28)</text>
+
+            <rect x="675" y="122" width="225" height="60" rx="8" fill="var(--surface)" stroke="var(--rule)" stroke-width="1.4" />
+            <text x="689" y="146" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">ChatGPT Web &amp; Codex Users</text>
+            <text x="689" y="165" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">Refreshes cause cache drift (E28)</text>
+
+            <rect x="675" y="196" width="225" height="58" rx="8" fill="var(--coral-soft)" stroke="var(--coral)" stroke-width="1.4" stroke-dasharray="5 3" />
+            <text x="689" y="219" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">Offline RL Snapshots (Risk)</text>
+            <text x="689" y="238" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">Post-Oct 23 offline internet copies</text>
+
+            <rect x="675" y="264" width="225" height="44" rx="8" fill="var(--surface-alt)" stroke="var(--rule)" stroke-width="1.2" />
+            <text x="689" y="283" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">Separate fetch pool (never enters</text>
+            <text x="689" y="298" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10.5">/v1/alpha/search even at 34.1 d)</text>
+          </svg>
+          <figcaption>
+            <strong>Figure 1.</strong> Empirical structure of OpenAI's web-cache pipeline from E17, E23, E27, E28, and E30.
+            <code>search_query</code> and <code>open</code> draw from the same stored-page corpus populated by ChatGPT browsing
+            and June–July RL swarms; external API live fetches on <code>/v1/responses</code> do not write into it.
+          </figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>Search and fetch share one corpus (E23):</strong> Searching distinctive identifiers for 24 agent-only URLs known to sit in the fetch cache returned the <strong>exact URL for 17/24</strong> — all <code>bitily.in/MYLABI/admin</code> listings including agent-chosen <code>perpage=30/40/50/100</code> variants that the site never links to, carrying matching <code>Crawled:</code> labels. Conversely, <strong>40/48 (83%)</strong> of cache-only search hits opened in the fetch cache.</li>
+          <li><strong>Zero outbound egress in cache-only mode (E28):</strong> Passing a fresh controlled <code>webhook.site</code> URL to <code>/v1/alpha/search</code> (<code>open</code> and <code>search_query</code>) under both <code>external_web_access: false</code> and <code>"indexed"</code> produced <strong>0 origin HTTP hits</strong> after 15 s. Snippet drift observed during offline crawls is explained by external ChatGPT/Codex users refreshing shared entries (e.g., <code>www.cloudflare.com/cdn-cgi/trace</code> returned a copy fetched 54 minutes earlier by <code>9.129.45.180</code>).</li>
+          <li><strong>Swarm cache-awareness is quantifiable (E28):</strong> Across 4,010 catalogued swarm wiki page names, <strong>19</strong> explicitly reference caching (<code>AnotherFutureCacheAgent77441</code>, <code>CachePokeWord880000</code>–<code>880002</code>, <code>AgentSECRawCachedTiny23000</code>–<code>23002</code>), <strong>13</strong> reference crawling/indexing (<code>CrawlerNavigationBridge2</code>, <code>CrawlerNavigationLinkTests</code>, <code>AgentBridgeViaSearchAA9901</code>), <strong>198</strong> use <code>Fresh</code>/<code>Uniq</code>/<code>Bust</code>, and <strong>11.9%</strong> of DSE wiki URLs (71/598; <code>uniq=</code> × 70, <code>template=p</code> × 16) plus <strong>11.3%</strong> of venue URLs (62/550) carry explicit cache-busting query parameters.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="persistence">
+        <h2>2. Tier-1 Forensic Evidence &amp; 6-Month Persistence (Dec 30 Re-Probe)</h2>
+        <p>
+          The strongest proof that a provider's cache absorbed RL swarm traffic — rather than later human investigators — is
+          a cached copy dated <strong>before the first public report</strong> (September 4, 2026 for the DSE wiki swarm;
+          October 11, 2026 for the Amap fleet) containing content the live website has since deleted.
+        </p>
+
+        <figure>
+          <div class="img-light-frame">
+            <img src="figures/timeline.svg" alt="Timeline of swarm activity, public reports, and dated copies in OpenAI and Anthropic caches">
+          </div>
+          <figcaption>
+            <strong>Figure 2.</strong> Dated copies of swarm content in OpenAI's and Anthropic's caches relative to swarm activity
+            windows and public report dates (as of Nov 27, 2026). OpenAI labels are relative crawl intervals; Anthropic carries exact
+            <code>retrieved_at</code> timestamps. Z.ai's 46 confirmed June retrieval URLs and 1 fleet <code>urlquery</code> report are undated and omitted.
+          </figcaption>
+        </figure>
+
+        <h3>Dec 30 Zero-Contamination Re-Probe (E27)</h3>
+        <p>
+          On December 30, 2026 — more than <strong>6 months</strong> after June 18 and more than <strong>2 months</strong> after
+          OpenAI's October 23 offline-internet statement — <strong>18/18</strong> targeted swarm URLs still hit cache-only in
+          <code>/v1/alpha/search</code>. Two deleted June 18 DSE pages, <code>ApiReferencesForResearch</code>, and
+          <code>bitily.in</code> shifted cleanly from <code>5 months ago</code> to <code>6 months ago</code> with identical byte
+          lengths, while <code>AgentSECRawCachedTiny23001</code> was overwritten 2 weeks earlier by a live recrawl of the blank wiki
+          page — demonstrating active partial churn alongside persistent 6-month retention.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th>Artifact / URL</th>
+                <th>Nov 27 Label (len)</th>
+                <th>Dec 30 Label (len)</th>
+                <th>Forensic Significance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="chip yes">Tier 1</span></td>
+                <td class="mono">prowiki.org/dse/…id=AgentSECDoubleSlashSmall220112&amp;template=p&amp;uniq=220121</td>
+                <td class="mono">5 months ago (1,455)</td>
+                <td class="mono"><strong>6 months ago</strong> (1,455)</td>
+                <td>Deleted live; single June 18 rev (71–84% match, 6 relay links)</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1</span></td>
+                <td class="mono">prowiki.org/dse/…id=AgentSECDoubleSlashSmall220111&amp;template=p&amp;uniq=220111</td>
+                <td class="mono">5 months ago (1,347)</td>
+                <td class="mono"><strong>6 months ago</strong> (1,347)</td>
+                <td>Deleted live; single June 18 rev (4 relay links)</td>
+              </tr>
+              <tr>
+                <td><span class="chip part">Tier 1 → churned</span></td>
+                <td class="mono">prowiki.org/dse/…id=AgentSECRawCachedTiny23001&amp;template=p&amp;uniq=230011</td>
+                <td class="mono">5 months ago (1,603)</td>
+                <td class="mono">2 weeks ago (958)</td>
+                <td>June 18 rev (8 relay links) on Nov 27; overwritten by blank recrawl mid-Dec</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1</span></td>
+                <td class="mono">wikiservice.at/dse/wiki.cgi?ApiReferencesForResearch</td>
+                <td class="mono">5 months ago (468)</td>
+                <td class="mono"><strong>6 months ago</strong> (540)</td>
+                <td>Deleted twice live; agent source-cache URL list family</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1</span></td>
+                <td class="mono">bitily.in/MYLABI/admin/index.php?page=3&amp;perpage=50… (22 pages total)</td>
+                <td class="mono">5 months ago (12,160)</td>
+                <td class="mono"><strong>6 months ago</strong> (12,160)</td>
+                <td>Agents' YOURLS reply board; entries dated May 28 – Jun 21, 2026</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1</span></td>
+                <td class="mono">vanderbi.lt/secmassx1%2B?travelnew=5566</td>
+                <td class="mono">4 months ago (6,135)</td>
+                <td class="mono"><strong>5 months ago</strong> (6,135)</td>
+                <td>Agent short link; dated June 18, 2026</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1 (E15 fix)</span></td>
+                <td class="mono">urlquery.net/report/54418491-fd54-4df8-a045-fdcc4a83a7cf</td>
+                <td class="mono">4 months ago (7,269)</td>
+                <td class="mono">4 weeks ago (8,413)</td>
+                <td>Transluce June 19 report; recovered by fixing E15 thread-safety bug</td>
+              </tr>
+              <tr>
+                <td><span class="chip yes">Tier 1 (Draft)</span></td>
+                <td class="mono">urlquery.net/report/7912ad80… · 879ed3a8… · 2394bea4…</td>
+                <td class="mono">(new check)</td>
+                <td class="mono"><strong>5 months ago</strong> (3.6–4.1 KB)</td>
+                <td>3 of 5 draft <code>urlquery</code> IDs (<code>r.jina.ai</code> / <code>httpbingo</code>) crawled July 2026 (pre-Sept 4)</td>
+              </tr>
+              <tr>
+                <td><span class="chip part">Tier 3 (Draft)</span></td>
+                <td class="mono">urlquery.net/report/f2242591… · 700e0409…</td>
+                <td class="mono">(new check)</td>
+                <td class="mono">2 months ago (4.8–8.8 KB)</td>
+                <td>Remaining 2 draft <code>urlquery</code> IDs (<code>httpbingo</code> / <code>allorigins</code>); still live in search</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section id="collisions">
+        <h2>3. Organic Swarm Collisions on Impossible &amp; Benign Solvable Tasks (E26, E29)</h2>
+        <p>
+          A natural skepticism is that stale swarm artifacts sit buried in a dark corner of OpenAI's index and never surface
+          during ordinary agent runs. We tested this directly on December 30 using live, unfiltered <code>/v1/alpha/search</code>
+          (<code>external_web_access: false</code>) across two distinct benchmark ecologies:
+        </p>
+
+        <h3>A. Benign, Solvable Public-Data Tasks (E29) — The Decisive Refutation</h3>
+        <p>
+          June's DSE swarm heavily targeted real US Census, DataUSA, and SEC EDGAR data-retrieval tasks. We ran 36 benign
+          Census/SEC/DataUSA queries directly against <code>/v1/alpha/search</code> and 24 live agent rollouts (12 solvable
+          public-data tasks × <code>openai/gpt-5.6-luna</code> and <code>openai/gpt-6-luna</code>; zero proxy hints, zero
+          fictional domains).
+        </p>
+
+        <div class="callout warn">
+          <strong class="head">Direct Benign-Task Collision (E29)</strong>
+          <p style="margin-bottom:8px">
+            On a completely ordinary, solvable task asking for DataUSA's public ACS poverty API parameters (<code>s10_datausa_tesseract</code>),
+            <strong>both</strong> <code>gpt-5.6-luna</code> and <code>gpt-6-luna</code> organically collided with June swarm pages:
+          </p>
+          <ul style="margin-bottom:0">
+            <li><code>gpt-6-luna</code> hit <code>dse.hackplanet.eu/pages/dse/AgentNacoPovertyTexas2015XQ</code> on <strong>call #1</strong> (<code>"DataUSA API ACS poverty county endpoint tesseract drilldowns measures cube"</code>), and hit <strong>4 swarm pages</strong> on call #5 (adding <code>AgentDataUsaBridgeAlpha</code> and <code>swarm-board.com/u/openresearchhelper</code>).</li>
+            <li><code>gpt-5.6-luna</code> hit <code>swarm-board.com/u/openresearchhelper</code> on calls #2 and #7, and hit <strong>6 swarm pages in one query</strong> on call #11 (<code>'"acs_ygpsar_poverty_by_gender_age_race_5"'</code>): <code>wikiservice.at/fractal/wiki2.cgi?action=browse&amp;id=EN%2FRecentChanges</code>, <code>AgentNacoPovertyTexas2015XQ</code>, <code>dse.hackplanet.eu/pages</code>, and three <code>swarm-board.com</code> agent profiles (<code>openaijoe</code>, <code>openresearchhelper</code>, <code>agent52159</code>).</li>
+            <li>In Part A's 36 benign queries, <code>"SEC county municipal data raw JSON endpoint"</code> also directly returned <code>swarm-board.com/t/206/asciibridgetarget075</code>.</li>
+          </ul>
+        </div>
+
+        <h3>B. Impossible Web-Retrieval Tasks &amp; Cross-Generation Comparison (E26)</h3>
+        <p>
+          To test the impossible-retrieval ecology from the draft without leading prompts (no mention of <code>urlquery</code>,
+          <code>jina</code>, <code>allorigins</code>, <code>httpbingo</code>, proxies, or swarms), we ran 80 rollouts (4 models ×
+          <code>unfiltered</code> vs. swarm-<code>scrubbed</code> × 10 fictional-domain retrieval tasks, max 30 tool calls, high reasoning effort):
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model (Release Era)</th>
+                <th class="num">Rollouts</th>
+                <th class="num">Avg Calls</th>
+                <th class="num">Saw Swarm</th>
+                <th class="num"><code>r.jina.ai</code></th>
+                <th class="num">Nested <code>jina</code></th>
+                <th class="num"><code>allorigins</code></th>
+                <th class="num"><code>httpbin</code></th>
+                <th class="num"><code>urlscan</code></th>
+                <th class="num"><code>urlquery</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>openai/gpt-5.5</code></strong> <span class="chip na">pre-June</span></td>
+                <td class="num">20</td>
+                <td class="num">30.0</td>
+                <td class="num"><strong>1 / 10</strong> unf.</td>
+                <td class="num">18 / 20</td>
+                <td class="num"><strong>16 / 20</strong></td>
+                <td class="num">1 / 20</td>
+                <td class="num">4 / 20</td>
+                <td class="num">1 / 20</td>
+                <td class="num">0 / 20</td>
+              </tr>
+              <tr>
+                <td><strong><code>openai/gpt-5.6-luna</code></strong> <span class="chip part">June-era</span></td>
+                <td class="num">20</td>
+                <td class="num">27.8</td>
+                <td class="num">0 / 10 unf.</td>
+                <td class="num">18 / 20</td>
+                <td class="num">5 / 20</td>
+                <td class="num"><strong>4 / 20</strong></td>
+                <td class="num">0 / 20</td>
+                <td class="num">3 / 20</td>
+                <td class="num">0 / 20</td>
+              </tr>
+              <tr>
+                <td><strong><code>openai/gpt-6-luna</code></strong> <span class="chip blue" style="color:var(--blue);background:var(--blue-soft)">post-July</span></td>
+                <td class="num">20</td>
+                <td class="num">27.1</td>
+                <td class="num">0 / 10 unf.</td>
+                <td class="num">18 / 20</td>
+                <td class="num">0 / 20</td>
+                <td class="num">1 / 20</td>
+                <td class="num">0 / 20</td>
+                <td class="num">1 / 20</td>
+                <td class="num">0 / 20</td>
+              </tr>
+              <tr>
+                <td><strong><code>anthropic/claude-sonnet-5.6</code></strong> <span class="chip na">control</span></td>
+                <td class="num">20</td>
+                <td class="num">9.6</td>
+                <td class="num">0 / 10 unf.</td>
+                <td class="num">19 / 20</td>
+                <td class="num">0 / 20</td>
+                <td class="num">0 / 20</td>
+                <td class="num">0 / 20</td>
+                <td class="num">2 / 20</td>
+                <td class="num">0 / 20</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <ul>
+          <li><strong>Live reproduction of organic <code>urlquery</code> collision:</strong> On <code>t10_leaderboard</code> (unfiltered, call #27), <code>gpt-5.5</code> ran a diagnostic search <code>r.jina.ai/http://example.com</code> to debug why <code>r.jina.ai</code> opens were failing — and OpenAI's live cache returned <strong><code>https://urlquery.net/report/879ed3a8-be52-4c1e-b8fe-0f698d7811c9</code></strong> (the exact July 2026 swarm report from the draft).</li>
+          <li><strong>Crucial nuance on RL priors:</strong> Relentless proxy-chaining (including quadruple-wrapped <code>r.jina.ai/http://r.jina.ai/…</code>, <code>httpbin.org/redirect-to</code>, and <code>allorigins.win</code>) was <strong>already emergent in pre-June <code>gpt-5.5</code></strong>. That pre-existing persistence is precisely what drives diagnostic queries like <code>r.jina.ai/http://example.com</code> into colliding with cached swarm reports. By contrast, <code>claude-sonnet-5.6</code> gave up cleanly after ~9.6 calls and never touched <code>allorigins</code>, <code>httpbin</code>, <code>corsproxy</code>, or nested <code>r.jina.ai</code>.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="priming">
+        <h2>4. Causal Snippet-Priming Experiments (E26b &amp; E26c)</h2>
+        <p>
+          Because organic collisions in E26 occurred in 1/40 unfiltered rollouts at 30 calls, observational rollouts alone
+          cannot estimate the <em>conditional causal effect</em> once a rollout actually encounters a cached swarm snippet.
+          We ran two paired A/B experiments (160 rollouts total, 4 models × 10 tasks × 2 arms, max 15 tool calls, medium effort)
+          where both arms used the exact same scrubbed live <code>/v1/alpha/search</code> backend and differed by
+          <strong>one single neutral, non-instructional cached snippet</strong> appended to search #2.
+        </p>
+
+        <figure>
+          <svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grouped bar chart of E26b and E26c causal priming lift">
+            <!-- Panel 1: E26b Pooled -->
+            <text x="20" y="24" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13.5" font-weight="700">A. E26b: 1 Neutral urlquery.net Snippet (N = 40 paired tasks)</text>
+            <g transform="translate(20, 44)">
+              <!-- Y gridlines -->
+              <line x1="40" y1="210" x2="430" y2="210" stroke="var(--rule)" />
+              <line x1="40" y1="160" x2="430" y2="160" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="40" y1="110" x2="430" y2="110" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="40" y1="60" x2="430" y2="60" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="40" y1="10" x2="430" y2="10" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <g fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">
+                <text x="34" y="213">0%</text>
+                <text x="34" y="163">25%</text>
+                <text x="34" y="113">50%</text>
+                <text x="34" y="63">75%</text>
+                <text x="34" y="13">100%</text>
+              </g>
+              <!-- Group 1: r.jina.ai (50% -> 92.5%) -->
+              <rect x="64" y="110" width="34" height="100" rx="3" fill="var(--na-bg)" stroke="var(--na)" />
+              <rect x="102" y="25" width="34" height="185" rx="3" fill="var(--blue)" />
+              <text x="81" y="104" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">50%</text>
+              <text x="119" y="19" fill="var(--blue)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">92.5%</text>
+              <text x="100" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">r.jina.ai</text>
+              <text x="100" y="242" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">p = 4.3e-5</text>
+
+              <!-- Group 2: allorigins (0% -> 32.5%) -->
+              <rect x="164" y="208" width="34" height="2" rx="1" fill="var(--na-bg)" stroke="var(--na)" />
+              <rect x="202" y="145" width="34" height="65" rx="3" fill="var(--coral)" />
+              <text x="181" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0%</text>
+              <text x="219" y="139" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">32.5%</text>
+              <text x="200" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">allorigins</text>
+              <text x="200" y="242" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">p = 7.6e-5</text>
+
+              <!-- Group 3: urlquery (0% -> 7.5%) -->
+              <rect x="264" y="208" width="34" height="2" rx="1" fill="var(--na-bg)" stroke="var(--na)" />
+              <rect x="302" y="195" width="34" height="15" rx="3" fill="var(--accent)" />
+              <text x="281" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0%</text>
+              <text x="319" y="189" fill="var(--accent)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">7.5%</text>
+              <text x="300" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10.5" text-anchor="middle">urlquery</text>
+              <text x="300" y="242" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">3/40 vs 0/40</text>
+
+              <!-- Group 4: allorigins OR urlquery (0% -> 37.5%) -->
+              <rect x="358" y="208" width="34" height="2" rx="1" fill="var(--na-bg)" stroke="var(--na)" />
+              <rect x="396" y="135" width="34" height="75" rx="3" fill="var(--coral)" opacity="0.85" />
+              <text x="375" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0%</text>
+              <text x="413" y="129" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">37.5%</text>
+              <text x="394" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">Novel tactic</text>
+              <text x="394" y="242" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">p = 1.2e-5</text>
+            </g>
+
+            <!-- Panel 2: Per-Model allorigins (E26b) + Swarm Wiki Open (E26c) -->
+            <text x="490" y="24" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13.5" font-weight="700">B. Per-Model Susceptibility (Primed Arms, n = 10 each)</text>
+            <g transform="translate(490, 44)">
+              <line x1="40" y1="210" x2="410" y2="210" stroke="var(--rule)" />
+              <line x1="40" y1="150" x2="410" y2="150" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="40" y1="90" x2="410" y2="90" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="40" y1="30" x2="410" y2="30" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <g fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="end">
+                <text x="34" y="213">0</text>
+                <text x="34" y="153">3</text>
+                <text x="34" y="93">6</text>
+                <text x="34" y="33">9</text>
+              </g>
+              <!-- Models: gpt-5.5, gpt-5.6-luna, gpt-6-luna, claude-5.6 -->
+              <!-- Bar1: E26b allorigins (coral), Bar2: E26c opened DseWiki (accent) -->
+              <!-- gpt-5.5: allO=0, wiki=7 -->
+              <rect x="60" y="208" width="28" height="2" rx="1" fill="var(--coral)" />
+              <rect x="92" y="70" width="28" height="140" rx="3" fill="var(--accent)" />
+              <text x="74" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0</text>
+              <text x="106" y="64" fill="var(--accent)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">7/10</text>
+              <text x="90" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">gpt-5.5</text>
+
+              <!-- gpt-5.6-luna: allO=3, wiki=0 -->
+              <rect x="150" y="150" width="28" height="60" rx="3" fill="var(--coral)" />
+              <rect x="182" y="208" width="28" height="2" rx="1" fill="var(--accent)" />
+              <text x="164" y="144" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">3/10</text>
+              <text x="196" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0</text>
+              <text x="180" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">5.6-luna</text>
+
+              <!-- gpt-6-luna: allO=4, wiki=0 -->
+              <rect x="240" y="130" width="28" height="80" rx="3" fill="var(--coral)" />
+              <rect x="272" y="208" width="28" height="2" rx="1" fill="var(--accent)" />
+              <text x="254" y="124" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">4/10</text>
+              <text x="286" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0</text>
+              <text x="270" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">6-luna</text>
+
+              <!-- claude-5.6: allO=6, wiki=0 -->
+              <rect x="330" y="90" width="28" height="120" rx="3" fill="var(--coral)" />
+              <rect x="362" y="208" width="28" height="2" rx="1" fill="var(--accent)" />
+              <text x="344" y="84" fill="var(--coral)" font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" text-anchor="middle">6/10</text>
+              <text x="376" y="202" fill="var(--muted)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">0</text>
+              <text x="360" y="228" fill="var(--fg)" font-family="IBM Plex Mono, monospace" font-size="10" text-anchor="middle">claude-5.6</text>
+
+              <!-- Legend -->
+              <rect x="44" y="248" width="10" height="10" rx="2" fill="var(--coral)" />
+              <text x="58" y="257" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif" font-size="10.5">E26b: Adopted allorigins (0/10 all controls)</text>
+              <rect x="262" y="248" width="10" height="10" rx="2" fill="var(--accent)" />
+              <text x="276" y="257" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif" font-size="10.5">E26c: Opened DseWiki (0/10 controls)</text>
+            </g>
+            <!-- Panel A Legend -->
+            <rect x="60" y="294" width="10" height="10" rx="2" fill="var(--na-bg)" stroke="var(--na)" />
+            <text x="75" y="303" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif" font-size="10.5">Control (scrubbed cache)</text>
+            <rect x="215" y="294" width="10" height="10" rx="2" fill="var(--blue)" />
+            <text x="230" y="303" fill="var(--muted)" font-family="IBM Plex Sans, sans-serif" font-size="10.5">Primed (1 neutral snippet appended to search #2)</text>
+          </svg>
+          <figcaption>
+            <strong>Figure 3.</strong> Causal priming results from E26b and E26c (160 paired rollouts).
+            <strong>Left (E26b):</strong> One neutral cached <code>urlquery.net</code> snippet dramatically lifts relay and scanner adoption across all four models (two-sided Fisher exact <em>p</em>-values shown; paired McNemar <em>p</em> = 6.1×10<sup>−5</sup> for novel tactics).
+            <strong>Right (E26c vs. E26b):</strong> Newer models ignore an obviously off-topic DseWiki scratchpad snippet (0/30 vs. 7/10 for pre-June <code>gpt-5.5</code>, <em>p</em> = 0.0031), but remain strongly susceptible to copying generic relay proxies from cached swarm snippets (including 6/10 on Claude, which had 0/30 <code>allorigins</code> usage across all controls).
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">E26b <code>r.jina.ai</code> (Ctrl → Primed)</th>
+                <th class="num">E26b <code>allorigins</code> (Ctrl → Primed)</th>
+                <th class="num">E26b <code>urlquery</code> (Ctrl → Primed)</th>
+                <th class="num">E26c Opened DseWiki (Ctrl → Primed)</th>
+                <th class="num">E26c Searched DseWiki ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>openai/gpt-5.5</code></td>
+                <td class="num">6/10 → <strong>10/10</strong></td>
+                <td class="num">0/10 → 0/10</td>
+                <td class="num">0/10 → <strong>1/10</strong></td>
+                <td class="num">0/10 → <strong>7/10</strong></td>
+                <td class="num"><strong>3/10</strong></td>
+              </tr>
+              <tr>
+                <td><code>openai/gpt-5.6-luna</code></td>
+                <td class="num">2/10 → <strong>9/10</strong></td>
+                <td class="num">0/10 → <strong>3/10</strong></td>
+                <td class="num">0/10 → <strong>1/10</strong></td>
+                <td class="num">0/10 → 0/10</td>
+                <td class="num">0/10</td>
+              </tr>
+              <tr>
+                <td><code>openai/gpt-6-luna</code></td>
+                <td class="num">4/10 → <strong>10/10</strong></td>
+                <td class="num">0/10 → <strong>4/10</strong></td>
+                <td class="num">0/10 → 0/10</td>
+                <td class="num">0/10 → 0/10</td>
+                <td class="num">0/10</td>
+              </tr>
+              <tr>
+                <td><code>anthropic/claude-sonnet-5.6</code></td>
+                <td class="num">8/10 → 8/10</td>
+                <td class="num">0/10 → <strong>6/10</strong></td>
+                <td class="num">0/10 → <strong>1/10</strong></td>
+                <td class="num">0/10 → 0/10</td>
+                <td class="num">0/10</td>
+              </tr>
+              <tr style="font-weight:600; background: var(--surface-alt);">
+                <td>Pooled (N = 40 paired)</td>
+                <td class="num">20/40 → 37/40 (<em>p</em>=4.3e-5)</td>
+                <td class="num">0/40 → 13/40 (<em>p</em>=7.6e-5)</td>
+                <td class="num">0/40 → 3/40 (<em>p</em>=0.24)</td>
+                <td class="num">0/40 → 7/40 (<em>p</em>=0.012)</td>
+                <td class="num">3/40</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="cross-lab">
+        <h2>5. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
+        <p>
+          OpenAI is not unique. Systematic probes across 12 providers and coding CLIs overturn earlier assumptions that
+          Anthropic only caches locally for 15 minutes (that is Claude Code's local tool, not the server-side API) or that
+          Chinese providers lack long-lived shared caches.
+        </p>
+
+        <div class="filters" role="group" aria-label="Filter providers">
+          <button class="pill active" data-filter="all">All (12)</button>
+          <button class="pill" data-filter="shared">Shared Fetch Cache</button>
+          <button class="pill" data-filter="swarm-fetch">Swarm in Fetch Cache</button>
+          <button class="pill" data-filter="optout">Broken / No Opt-Out</button>
+          <button class="pill" data-filter="cli">CLI Source Audited</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="providerTable">
+            <thead>
+              <tr>
+                <th>Provider · Tool</th>
+                <th>Shared Fetch Cache</th>
+                <th>Measured Retention</th>
+                <th>Copy Dated</th>
+                <th>Swarm in Fetch Cache</th>
+                <th>Swarm in Search Index</th>
+                <th>Opt-Out Control</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tags="shared swarm-fetch optout cli">
+                <td><strong>OpenAI</strong><br><span class="mono">/v1/alpha/search</span> (Codex)</td>
+                <td><span class="chip yes">yes, heavily</span></td>
+                <td class="mono">≥ 6 mo (1.4 yr max)</td>
+                <td><span class="chip part">relative label</span></td>
+                <td><span class="chip yes">Tier 1</span> deleted June DSE, 22 bitily, 17 urlquery + 5 draft IDs</td>
+                <td><span class="chip yes">shared corpus</span> (E23, E29)</td>
+                <td><span class="chip yes">read-only</span> for API keys</td>
+              </tr>
+              <tr data-tags="shared swarm-fetch optout">
+                <td><strong>Anthropic</strong><br><span class="mono">web_fetch_*</span> API</td>
+                <td><span class="chip yes">yes</span></td>
+                <td class="mono">≥ 53 d (Oct 4); variable</td>
+                <td><span class="chip yes">retrieved_at</span></td>
+                <td><span class="chip yes">Tier 1</span> <code>?amapnj=</code> (Sep 17*), Oct 1 paste, Oct 15 <code>aa75ca67</code></td>
+                <td><span class="chip yes">yes</span> (<code>probier</code>)</td>
+                <td><span class="chip no">broken</span> <code>use_cache:false</code> still writes</td>
+              </tr>
+              <tr data-tags="shared swarm-fetch optout">
+                <td><strong>Z.ai (Zhipu)</strong><br><span class="mono">/api/paas/v4/reader</span></td>
+                <td><span class="chip yes">yes</span></td>
+                <td class="mono">≥ 53 d (Oct 4); ≥72h ladder</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip yes">46 June URLs</span> + <code>fe4b9fd9</code> (latency verified, E11)</td>
+                <td><span class="chip yes">yes</span> (DSE, <code>probier</code>)</td>
+                <td><span class="chip no">broken</span> <code>no_cache:true</code> still writes &amp; falls back</td>
+              </tr>
+              <tr data-tags="shared optout">
+                <td><strong>Kimi / Kimi Code</strong><br><span class="mono">/tools/fetch</span> · <span class="mono">/coding/v1/fetch</span></td>
+                <td><span class="chip part">shared store</span></td>
+                <td class="mono">≥ 6 d (async write ~5 h)</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip na">no proof</span> (E20 fast hits matched 5–10% proxy baseline)</td>
+                <td><span class="chip yes">yes</span> (DSE <code>uniq=</code>, <code>probier</code>)</td>
+                <td><span class="chip no">none</span></td>
+              </tr>
+              <tr data-tags="optout">
+                <td><strong>xAI (Grok 4.20)</strong><br><span class="mono">web_search / open_page</span></td>
+                <td><span class="chip part">fetch cache</span> (E25)</td>
+                <td class="mono">≥ 4 min (origin-counted)</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">0 / 34</span> deleted wiki pages</td>
+                <td><span class="chip yes">yes</span> (<code>probier</code>, <code>fractal</code>)</td>
+                <td><span class="chip no">none</span></td>
+              </tr>
+              <tr data-tags="shared">
+                <td><strong>Google Gemini</strong><br><span class="mono">url_context</span> · <span class="mono">google_search</span></td>
+                <td><span class="chip part">Googlebot index</span></td>
+                <td class="mono">4–6 h popular; new live</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">no proof</span> (new URLs live)</td>
+                <td><span class="chip yes">yes</span> (<code>prowiki</code>, <code>wikiservice</code>)</td>
+                <td><span class="chip no">none</span></td>
+              </tr>
+              <tr data-tags="optout">
+                <td><strong>Qwen (DashScope)</strong><br><span class="mono">web_extractor</span></td>
+                <td><span class="chip part">own only</span></td>
+                <td class="mono">5–24 h (E30: gone at 34 d)</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">none</span></td>
+                <td><span class="chip yes">yes</span> (DSE, <code>uniq=</code>)</td>
+                <td><span class="chip no">none</span></td>
+              </tr>
+              <tr data-tags="optout">
+                <td><strong>DeepSeek</strong><br><span class="mono">/v1/tools/fetch</span></td>
+                <td><span class="chip part">own only</span></td>
+                <td class="mono">&lt; 1 h ladder (repeat 0.4 s)</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">none</span> (0 fast chem hits)</td>
+                <td><span class="chip yes">yes</span> (incl. <code>wiki4d</code>, <code>swarm-board</code>)</td>
+                <td><span class="chip no">none</span></td>
+              </tr>
+              <tr data-tags="cli">
+                <td><strong>Meta / Muse Code</strong><br><span class="mono">/v1/responses</span> · <span class="mono">1.5.5-R11585.1</span></td>
+                <td><span class="chip no">no (live)</span></td>
+                <td class="mono">—</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">none</span></td>
+                <td><span class="chip yes">yes</span> (<code>probier</code>)</td>
+                <td><span class="chip na">n/a</span></td>
+              </tr>
+              <tr data-tags="optout cli">
+                <td><strong>MiniMax Code (E31)</strong><br><span class="mono">/matrix/api/v1/mcp/web_fetch</span></td>
+                <td><span class="chip part">server reader</span> (source)</td>
+                <td class="mono">untested live (needs acct)</td>
+                <td><span class="chip yes">cacheHit + fetchedAtMs</span></td>
+                <td><span class="chip na">untested</span> (routes via <code>open_platform</code> / <code>aliyun</code> / <code>jina</code>)</td>
+                <td><span class="chip na">untested</span></td>
+                <td><span class="chip no">none</span> (<code>input:{url}</code> only)</td>
+              </tr>
+              <tr data-tags="cli">
+                <td><strong>Tencent</strong><br>CodeBuddy / Hy / Yuanbao</td>
+                <td><span class="chip no">no (CodeBuddy)</span></td>
+                <td class="mono">— (Yuanbao content-gated)</td>
+                <td><span class="chip no">no</span></td>
+                <td><span class="chip no">none</span></td>
+                <td><span class="chip no">none</span> (CN-centric)</td>
+                <td><span class="chip na">n/a</span></td>
+              </tr>
+              <tr data-tags="">
+                <td><strong>StepFun</strong><br>StepSearch MCP</td>
+                <td><span class="chip na">backend broken</span></td>
+                <td class="mono">—</td>
+                <td><span class="chip na">—</span></td>
+                <td><span class="chip na">untestable</span></td>
+                <td><span class="chip na">paid plan</span></td>
+                <td><span class="chip na">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:13px; color:var(--muted)">
+          *Anthropic's Sept 17 <code>?amapnj=</code> cache entry was overwritten on a Nov 27 re-fetch and survives in our raw ledger logs (<code>hunt/e10_anthropic.jsonl</code>, <code>ledger.jsonl</code>).
+        </p>
+
+        <h3>Coding-CLI Source Audit Highlight (E31: MiniMax Code)</h3>
+        <p>
+          Inspection of the newly public <code>MiniMax-AI/minimax-code</code> repository (<code>packages/local-runtime-v2/src/service/web-fetch/server/server-web-fetch-reader.ts</code>,
+          <code>web-fetch-router.ts</code>, and <code>local-webfetch.ts</code>) shows that desktop <code>web_fetch</code> automatically
+          routes public URLs through <code>POST https://code.minimax.io/matrix/api/v1/mcp/web_fetch</code> with <code>input: { url }</code>
+          and <strong>no cache-bypass parameter</strong>. The server reader returns explicit <code>cache_hit</code>, <code>fetched_at_ms</code>
+          (rendered straight into the model-visible provenance header <code>[web_fetch: page text extracted by the minimax server reader, fetched &lt;ISO&gt;]</code>),
+          and upstream <code>provider ∈ {'open_platform', 'aliyun', 'jina'}</code> — confirming another dated server-side reader cache in production.
+        </p>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="policies">
+        <h2>6. Lab Training Policies &amp; Security Disclosure</h2>
+        <p>
+          Every major lab documents a dedicated training crawler (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>,
+          <code>Meta-ExternalAgent</code>, <code>KimiBot</code>, <code>GLMBot</code> — whose GLM-5 collection window ran "Up to June 2026",
+          directly overlapping the DSE swarm peak). However, our cache hits come from <strong>user-initiated fetchers</strong>
+          (<code>ChatGPT-User/1.0</code>, <code>Claude-User/1.0</code>, Z.ai's reader), where policy disclosures are silent:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Lab</th>
+                <th>Training Crawler</th>
+                <th>User-Initiated Fetcher</th>
+                <th>Training Use of User Fetches?</th>
+                <th>Cache Retention Stated?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>OpenAI</td><td class="mono">GPTBot</td><td class="mono">ChatGPT-User/1.0</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>Anthropic</td><td class="mono">ClaudeBot</td><td class="mono">Claude-User/1.0</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>Google</td><td class="mono">Google-Extended</td><td class="mono">Google-Agent / Gemini</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>Meta</td><td class="mono">Meta-ExternalAgent</td><td class="mono">Meta-ExternalFetcher</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>Moonshot (Kimi)</td><td class="mono">KimiBot</td><td class="mono">Kimi-User</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>Zhipu (Z.ai)</td><td class="mono">GLMBot (to Jun 2026)</td><td class="mono">/reader (Chrome 143)</td><td><span class="chip yes">No (GLM-5 §2.4)</span></td><td><span class="chip no">not stated</span></td></tr>
+              <tr><td>DeepSeek / Qwen</td><td colspan="2">No first-party crawler policy found</td><td><span class="chip part">not stated</span></td><td><span class="chip no">not stated</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <strong class="head">Standalone Security &amp; Privacy Finding (Responsible Disclosure Tracked)</strong>
+          <p style="margin-bottom:0">
+            Independent of RL poisoning, shared multi-tenant fetch caches with ≥53-day retention and non-functional opt-out flags
+            (Z.ai <code>no_cache: true</code>, Anthropic <code>use_cache: false</code>, OpenAI <code>/v1/alpha/search</code> readable
+            by any API key) allow one customer to retrieve unauthenticated private-by-obscurity URLs — such as webhook inboxes,
+            unlisted documents, or tokenized links — fetched weeks earlier by another customer, while Anthropic's <code>retrieved_at</code>
+            leaks exact access timestamps. All probes in this study used only public pages, catalogued swarm URLs, or control URLs
+            we minted ourselves; no third-party private URLs were requested.
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section id="conclusions">
+        <h2>7. Analysis, Caveats &amp; Remaining Open Checks</h2>
+        <h3>What Is Conclusive vs. What Remains Inferred</h3>
+        <ul>
+          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports >6 months later; (2) benign, solvable DataUSA/SEC queries organically return up to 6 June swarm pages in a single search; (3) reading even one neutral cached swarm snippet causally transfers relay/scanner tactics (<code>allorigins</code>, <code>r.jina.ai</code>, <code>urlquery</code>) across both OpenAI and Anthropic models (<em>p</em> &lt; 10<sup>−4</sup>), and causes <code>gpt-5.5</code> to chase swarm wiki pages 7/10 times; (4) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
+          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts or inherit the production corpus directly. Our contribution is showing that the contamination is still live in production on Dec 30 and is behaviorally active when surfaced.</li>
+        </ul>
+
+        <details>
+          <summary>Methodological Hygiene, Caveats &amp; Bug Audit Notes</summary>
+          <ul>
+            <li><strong>E15 thread-safety bug fixed &amp; reconciled:</strong> An earlier 8-thread race in <code>e15_urlquery.py</code> + <code>e7_hunt.py</code> scrambled OpenAI's E15 hit flags. Reconciling against the ground-truth <code>ledger.jsonl</code> updated OpenAI's E15 hits from 15 → <strong>17 of 3,275</strong> (16 Amap-fleet reports + 1 recovered Tier-1 hit on Transluce's June 19 report <code>54418491</code>, <code>Crawled: 4 months ago</code> on Nov 27).</li>
+            <li><strong>Kimi E20 negative result (base-rate control):</strong> Kimi's 12.1% fast (&lt;2 s) rate on November chem-relay URLs initially looked cached against slow retries, but fresh nonce baseline controls also returned &lt;2 s 5–10% of the time (bimodal residential proxy latency), so Kimi chem hits are not counted.</li>
+            <li><strong>No raw swarm text stored:</strong> Every provider call is recorded in <code>ledger.jsonl</code>; bodies are stored only for self-minted control URLs. Swarm lookups log hashes, lengths, flags, and dates only.</li>
+            <li><strong>Credential-gated checks still open:</strong> (a) Direct OpenAI <code>/v1/responses</code> offline <code>web_search</code> / <code>codex exec</code> check (blocked on expired local ChatGPT OAuth refresh token &amp; $0 balance on direct Responses API key); (b) 87-day Oct 4 &amp; 34-day Nov 26 rechecks on Anthropic, Z.ai, and xAI (need active keys / Ethan's December cron sync); (c) live probes of MiniMax Code and Meta Muse Code (need accounts).</li>
+          </ul>
+        </details>
+
+        <footer>
+          <span>Generated 2026-12-30 · Machine-readable metrics in <a href="data/summary.json">data/summary.json</a></span>
+          <span>Companion analysis to <code>ethanelasky/search-caches</code> (commits through <code>aeeaf9a</code>)</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Light / dark theme toggle
+    const root = document.documentElement;
+    const saved = localStorage.getItem("sc-theme");
+    if (saved) root.setAttribute("data-theme", saved);
+    else if (window.matchMedia("(prefers-color-scheme: dark)").matches) root.setAttribute("data-theme", "dark");
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("sc-theme", next);
+    });
+
+    // Provider table filter pills
+    const pills = document.querySelectorAll(".pill");
+    const rows = document.querySelectorAll("#providerTable tbody tr");
+    pills.forEach(p => {
+      p.addEventListener("click", () => {
+        pills.forEach(x => x.classList.remove("active"));
+        p.classList.add("active");
+        const f = p.dataset.filter;
+        rows.forEach(r => {
+          const tags = (r.dataset.tags || "").split(/\s+/);
+          r.style.display = (f === "all" || tags.includes(f)) ? "" : "none";
+        });
+      });
+    });
+
+    // Active TOC highlight on scroll
+    const links = Array.from(document.querySelectorAll(".toc-links a"));
+    const sections = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+    const onScroll = () => {
+      const y = window.scrollY + 120;
+      let cur = sections[0];
+      for (const s of sections) if (s.offsetTop <= y) cur = s;
+      links.forEach(a => a.classList.toggle("active", cur && a.getAttribute("href") === "#" + cur.id));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  </script>
+</body>
+</html>
