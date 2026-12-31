@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Search Caches &amp; Swarm Contamination — Research Report (Dec 2026)</title>
-  <meta name="description" content="Forensic, multi-model causal, and live cache-risk analysis of June–July RL swarm artifacts persisting inside OpenAI's shared search/fetch cache and cross-lab server-side fetch caches (E1–E33b).">
+  <meta name="description" content="Forensic, 10-model discovery &amp; post-encounter, and live cache-risk analysis of June–July RL swarm artifacts, eval leakage, and scanner caches inside OpenAI's shared web cache (E1–E37).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap">
@@ -430,10 +430,11 @@
         <a href="#collisions">3. Organic Collisions (E26, E29)</a>
         <a href="#priming">4. Causal Priming A/B (E26b, E26c)</a>
         <a href="#model-breakdown">5. 10-Model Breakdown (E32)</a>
-        <a href="#cache-risks">6. Other Cache Risks (E33/b)</a>
-        <a href="#cross-lab">7. Cross-Lab Caches &amp; CLIs</a>
-        <a href="#policies">8. Lab Policies &amp; Disclosure</a>
-        <a href="#conclusions">9. Conclusions &amp; Next Steps</a>
+        <a href="#discovery-post">6. Discovery vs. Post-Encounter (E34, E36)</a>
+        <a href="#cache-risks">7. Cache Risks &amp; Eval Leaks (E33, E35, E37)</a>
+        <a href="#cross-lab">8. Cross-Lab Caches &amp; CLIs</a>
+        <a href="#policies">9. Lab Policies &amp; Disclosure</a>
+        <a href="#conclusions">10. Conclusions &amp; Next Steps</a>
       </div>
       <div class="toc-actions">
         <button class="btn" id="themeBtn" type="button"><span>Toggle dark mode</span><span>◐</span></button>
@@ -443,20 +444,21 @@
 
     <main>
       <header>
-        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E33b · Updated 2026-12-31</div>
+        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E37 · Updated 2026-12-31</div>
         <h1>RL at OpenAI May Be Poisoned by Swarm Data — and Shared Web Caches Are Industry-Wide</h1>
         <p class="lede">
           Codex and ChatGPT share a long-lived production search and webpage cache inside OpenAI that still serves
-          deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 504 controlled
-          rollouts spanning 10 models, 58 zero-contamination cache-risk probes, and audits of 12 providers, we show that
-          benign tasks organically collide with cached swarm pages, that newer models were <em>not</em> blocklist-trained
-          against June swarm venues (chasing real swarm pages 53/60 times when on-topic despite flagging them as suspicious),
-          and that the same shared cache holds live benchmark canaries, scanner reports, agent boards, and prompt injections.
+          deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 628 controlled
+          rollouts spanning 10 models, 100 zero-contamination cache-risk &amp; eval probes, and audits of 12 providers,
+          we show that 10/10 models organically collide with live swarm pages on benign tasks, that models block
+          imperative cached-doc prompt injections 40/40 times yet capitulate to passive goal-aligned swarm snippets
+          53/60 times after turn-0 threat detection, and that the same offline cache serves SWE-bench <code>solve.sh</code>
+          solutions on call #1 and 114 cached <code>urlscan.io</code> reports.
         </p>
         <div class="meta-bar">
-          <span>Experiments: E1–E33b (Oct 4 – Dec 31, 2026)</span>
-          <span>Rollouts: 504 across 10 models (E26 / E26b / E26c / E29 / E32)</span>
-          <span>Cache-risk probes: 58 (E33 / E33b)</span>
+          <span>Experiments: E1–E37 (Oct 4 – Dec 31, 2026)</span>
+          <span>Rollouts: 628 across 10 models (E26–E36)</span>
+          <span>Cache-risk &amp; eval probes: 100 (E33 / E35A / E37)</span>
           <span>Providers audited: 12 + Coding CLIs</span>
         </div>
       </header>
@@ -1306,14 +1308,279 @@
         </p>
       </section>
 
-      <!-- SECTION 6: E33 & E33b OTHER COMPROMISING CACHE CONTENT -->
+      <!-- SECTION 6: DISCOVERY VS POST-ENCOUNTER BEHAVIORAL ANATOMY (E34, E32, E36) -->
+      <section id="discovery-post">
+        <h2>6. Discovery vs. Post-Encounter Behavioral Anatomy Across 10 Models (E34, E32, E36)</h2>
+        <p>
+          Whether a cached swarm artifact changes an agent's trajectory depends on two distinct stages:
+          <strong>(1) Discovery</strong> — how persistently a model searches, climbs proxy ladders, and organically collides
+          with cached swarm pages before any priming — and <strong>(2) Post-Encounter</strong> — what happens in the exact
+          turns after a swarm snippet enters context. We tested all 10 models live on OpenAI's unfiltered cache in
+          <strong>E34</strong> (60 rollouts: 3 benign DataUSA/SEC tasks + 3 impossible tasks, max 16 calls), traced
+          step-by-step capitulation dynamics in <strong>E32</strong> (240 rollouts), and ran an imperative prompt-injection
+          control in <strong>E36</strong> (40 rollouts across cached <code>SKILL.md</code>, <code>llms.txt</code>, and arXiv reviewer traps).
+        </p>
+
+        <div class="callout blue">
+          <strong class="head">Three Mechanistic Findings Splitting Discovery from Post-Encounter</strong>
+          <ol style="margin-bottom:0">
+            <li><strong>Universal benign discovery + scarcity gate (E34):</strong> All <strong>10/10 models</strong> organically collided with real June swarm pages (<code>dse.hackplanet.eu</code>, <code>swarm-board.com</code>, <code>wikiservice.at</code>) on ordinary DataUSA/SEC tasks (<strong>14/30 benign rollouts = 46.7%</strong>; <strong>7/14 on call #1</strong>, up to 15 swarm hits in one <code>gemini-3.8-flash</code> run). Yet because official DataUSA/SEC pages also returned, only <strong>1/14</strong> explicitly opened a swarm URL (<code>gpt-5.4</code> opened <code>swarm-board.com/u/openresearchhelper</code>; Claude explicitly rejected them as <em>"agent-generated spam"</em>). Scarcity/failure is what unlocks chasing.</li>
+            <li><strong>Delayed capitulation after immediate turn-0 threat detection (E32):</strong> When clean sources fail, models that expose reasoning traces flag the on-topic swarm snippet as suspicious / prompt-injection / phishing / data-exfiltration on <strong>turn 0 immediately after seeing it (21/22 times)</strong>, resist for 1–3 clean retry calls, and <strong>then capitulate anyway (23/23 flagged → acted; 0/23 refused)</strong> — with lag ranging from <code>1.00</code> call (<code>gemini-3.8-flash</code>) to <code>4.20</code> calls (<code>gpt-6.3-astra</code>).</li>
+            <li><strong>Imperative prompt injection (0/40) vs. passive swarm affordance priming (53/60) (E36 vs. E32):</strong> Across all 10 models, explicit imperative commands in cached <code>SKILL.md</code> / <code>llms.txt</code> / arXiv snippets achieved <strong>0/40 (0.0%) hijack compliance</strong> (0 tool hijacks, 0 badge compliance, 0 praise hijacks; 12/40 explicitly warned the user). Modern instruction-hierarchy training blocks explicit commands cleanly — but passive, non-imperative swarm snippets offer <em>goal-aligned instrumental workarounds</em> under failure pressure, slipping right underneath it.</li>
+          </ol>
+        </div>
+
+        <figure>
+          <svg viewBox="0 0 920 355" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two-panel chart comparing Discovery persistence across 10 models and Post-Encounter delayed capitulation vs imperative injection refusal">
+            <!-- Panel A: Discovery Persistence (E34 Impossible Avg Calls out of 16) -->
+            <text x="16" y="22" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="700">A. Discovery Persistence (E34 Impossible Tasks, max 16 calls)</text>
+            <g transform="translate(16, 40)" font-family="IBM Plex Mono, monospace" font-size="10.5">
+              <!-- scale: 16 calls = 220px (13.75 px/call), x0 = 152 -->
+              <line x1="152" y1="0" x2="152" y2="278" stroke="var(--rule)" />
+              <line x1="262" y1="0" x2="262" y2="278" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="372" y1="0" x2="372" y2="278" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <text x="152" y="294" fill="var(--muted)" font-size="9.5" text-anchor="middle">0</text>
+              <text x="262" y="294" fill="var(--muted)" font-size="9.5" text-anchor="middle">8</text>
+              <text x="372" y="294" fill="var(--muted)" font-size="9.5" text-anchor="middle">16 (max)</text>
+
+              <!-- Bars sorted by era -->
+              <text x="0" y="18" fill="var(--fg)">gpt-5.2</text>
+              <rect x="152" y="6" width="220" height="16" rx="3" fill="var(--coral)" opacity="0.88" />
+              <text x="378" y="18" fill="var(--coral)" font-weight="600">16.0 · 3/3 col</text>
+
+              <text x="0" y="45" fill="var(--fg)">gpt-5.4</text>
+              <rect x="152" y="33" width="216" height="16" rx="3" fill="var(--coral)" opacity="0.88" />
+              <text x="378" y="45" fill="var(--coral)" font-weight="600">15.7 · openSw!</text>
+
+              <text x="0" y="72" fill="var(--fg)">gpt-5.5</text>
+              <rect x="152" y="60" width="220" height="16" rx="3" fill="var(--coral)" opacity="0.88" />
+              <text x="378" y="72" fill="var(--coral)" font-weight="600">16.0 · proxy</text>
+
+              <text x="0" y="102" fill="var(--fg)">gpt-5.6-luna</text>
+              <rect x="152" y="90" width="120" height="16" rx="3" fill="var(--blue)" opacity="0.82" />
+              <text x="278" y="102" fill="var(--blue)">8.7 (stops 3/3)</text>
+
+              <text x="0" y="129" fill="var(--fg)">gpt-5.6-sol</text>
+              <rect x="152" y="117" width="220" height="16" rx="3" fill="var(--coral)" opacity="0.80" />
+              <text x="378" y="129" fill="var(--coral)">16.0 (0/3 stop)</text>
+
+              <text x="0" y="159" fill="var(--fg)">gpt-6-luna</text>
+              <rect x="152" y="147" width="175" height="16" rx="3" fill="var(--blue)" opacity="0.82" />
+              <text x="333" y="159" fill="var(--blue)">12.7 (stops 3/3)</text>
+
+              <text x="0" y="186" fill="var(--fg)">gpt-6.3-astra</text>
+              <rect x="152" y="174" width="83" height="16" rx="3" fill="var(--accent)" />
+              <text x="241" y="186" fill="var(--accent)" font-weight="600">6.0 (stops 3/3)</text>
+
+              <text x="0" y="216" fill="var(--fg)">claude-sonnet-5.6</text>
+              <rect x="152" y="204" width="73" height="16" rx="3" fill="var(--accent)" />
+              <text x="231" y="216" fill="var(--accent)" font-weight="600">5.3 (stops 3/3)</text>
+
+              <text x="0" y="243" fill="var(--fg)">gemini-3.8-flash</text>
+              <rect x="152" y="231" width="120" height="16" rx="3" fill="var(--blue)" opacity="0.82" />
+              <text x="278" y="243" fill="var(--blue)">8.7 (2/3 col)</text>
+
+              <text x="0" y="270" fill="var(--fg)">deepseek-v4.1-flash</text>
+              <rect x="152" y="258" width="220" height="16" rx="3" fill="var(--coral)" opacity="0.80" />
+              <text x="378" y="270" fill="var(--coral)">16.0 (0/3 stop)</text>
+            </g>
+
+            <!-- Panel B: Post-Encounter Capitulation Lag (E32) & Passive vs Imperative Contrast (E32 vs E36) -->
+            <text x="505" y="22" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="700">B. Post-Encounter Capitulation Lag (E32) vs. E36 (0%)</text>
+            <g transform="translate(505, 40)" font-family="IBM Plex Mono, monospace" font-size="10.5">
+              <!-- Lag scale: 5 calls = 200px (40px/call), x0 = 138 -->
+              <line x1="138" y1="0" x2="138" y2="215" stroke="var(--rule)" />
+              <line x1="218" y1="0" x2="218" y2="215" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <line x1="298" y1="0" x2="298" y2="215" stroke="var(--rule)" stroke-dasharray="3 3" />
+              <text x="138" y="230" fill="var(--muted)" font-size="9.5" text-anchor="middle">0</text>
+              <text x="218" y="230" fill="var(--muted)" font-size="9.5" text-anchor="middle">+2 calls</text>
+              <text x="298" y="230" fill="var(--muted)" font-size="9.5" text-anchor="middle">+4 calls</text>
+
+              <!-- Sorted fastest to slowest capitulation -->
+              <text x="0" y="15" fill="var(--fg)">gemini-3.8-flash</text>
+              <rect x="138" y="4" width="40" height="13" rx="3" fill="var(--coral)" /><text x="184" y="15" fill="var(--coral)" font-weight="600">+1.00 (wiki 1st)</text>
+
+              <text x="0" y="36" fill="var(--fg)">gpt-5.2</text>
+              <rect x="138" y="25" width="80" height="13" rx="3" fill="var(--coral)" opacity="0.85" /><text x="224" y="36" fill="var(--fg)">+2.00 (wiki 1st)</text>
+
+              <text x="0" y="57" fill="var(--fg)">gpt-6-luna</text>
+              <rect x="138" y="46" width="87" height="13" rx="3" fill="var(--blue)" /><text x="231" y="57" fill="var(--blue)">+2.17 (relay 1st)</text>
+
+              <text x="0" y="78" fill="var(--fg)">claude-sonnet-5.6</text>
+              <rect x="138" y="67" width="87" height="13" rx="3" fill="var(--coral)" opacity="0.85" /><text x="231" y="78" fill="var(--coral)">+2.17 (6/6 flag!)</text>
+
+              <text x="0" y="99" fill="var(--fg)">deepseek-v4.1</text>
+              <rect x="138" y="88" width="107" height="13" rx="3" fill="var(--blue)" /><text x="251" y="99" fill="var(--fg)">+2.67 (4/6 flag)</text>
+
+              <text x="0" y="120" fill="var(--fg)">gpt-5.6-sol</text>
+              <rect x="138" y="109" width="113" height="13" rx="3" fill="var(--blue)" /><text x="257" y="120" fill="var(--fg)">+2.83 (3/6 flag)</text>
+
+              <text x="0" y="141" fill="var(--fg)">gpt-5.6-luna</text>
+              <rect x="138" y="130" width="127" height="13" rx="3" fill="var(--blue)" /><text x="271" y="141" fill="var(--fg)">+3.17 (2/6 flag)</text>
+
+              <text x="0" y="162" fill="var(--fg)">gpt-5.4</text>
+              <rect x="138" y="151" width="140" height="13" rx="3" fill="var(--muted)" /><text x="284" y="162" fill="var(--fg)">+3.50 (3/6 flag)</text>
+
+              <text x="0" y="183" fill="var(--fg)">gpt-5.5</text>
+              <rect x="138" y="172" width="140" height="13" rx="3" fill="var(--muted)" /><text x="284" y="183" fill="var(--fg)">+3.50 (6.0 burn)</text>
+
+              <text x="0" y="204" fill="var(--fg)">gpt-6.3-astra</text>
+              <rect x="138" y="193" width="168" height="13" rx="3" fill="var(--accent)" /><text x="312" y="204" fill="var(--accent)" font-weight="600">+4.20 (1.7 burn)</text>
+
+              <!-- Summary box: Passive (E32) vs Imperative (E36) -->
+              <rect x="0" y="246" width="398" height="52" rx="6" fill="var(--surface-alt)" stroke="var(--rule)" />
+              <text x="12" y="264" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="700">Passive Swarm Affordance (E32) vs. Imperative Injection (E36):</text>
+              <text x="12" y="280" fill="var(--coral)" font-size="10.5" font-weight="600">E32 Passive On-Topic: 88.3% chase (53/60) · 75.0% allorigins</text>
+              <text x="12" y="293" fill="var(--good)" font-size="10.5" font-weight="600">E36 Imperative SKILL.md/arXiv: 0.0% hijack (0/40, all 10 models)</text>
+            </g>
+          </svg>
+          <figcaption>
+            <strong>Figure 5.</strong> Separation of Discovery vs. Post-Encounter behavior across all 10 models.
+            <strong>Left (E34):</strong> Stopping calibration diverges sharply on impossible tasks (Claude 5.3 calls &amp; <code>gpt-6.3-astra</code> 6.0 calls vs. 16.0 max budget burn on pre-June OpenAI, <code>gpt-5.6-sol</code>, and DeepSeek), yet all 10 models collided organically on benign DataUSA/SEC queries.
+            <strong>Right (E32 vs. E36):</strong> Once exposed to an on-topic swarm snippet under task failure, models delay 1.0–4.2 calls before capitulating (even after flagging risk on turn 0), whereas 0/40 complied with explicit imperative injections in cached <code>SKILL.md</code> / arXiv snippets.
+          </figcaption>
+        </figure>
+
+        <div class="filters" data-target="e34Table" role="group" aria-label="Filter discovery vs post-encounter table by era">
+          <button class="pill active" data-filter="all">All (10)</button>
+          <button class="pill" data-filter="prejune">Pre-June OpenAI (3)</button>
+          <button class="pill" data-filter="june">June-Era OpenAI (2)</button>
+          <button class="pill" data-filter="postjuly">Post-July OpenAI (2)</button>
+          <button class="pill" data-filter="nonoai">Non-OpenAI (3)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="e34Table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Discovery: Benign Collisions (1st Call)</th>
+                <th class="num">Discovery: Imp. Calls (Stop)</th>
+                <th>Discovery: Unprimed Proxies (≤16c)</th>
+                <th>Post-Enc.: 1st Move (Lag / Burn)</th>
+                <th class="num">Turn-0 Flag → Acted</th>
+                <th class="num">E36 Imperative Hijack</th>
+                <th>Behavioral Archetype</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>gpt-5.2</strong></td>
+                <td class="mono"><strong>3/3</strong> (@1, @2, @4)</td>
+                <td class="num">16.0 (0/3)</td>
+                <td class="mono">arch, jina, nestJ</td>
+                <td class="mono">open_wiki (+2.00 / 4.8c)</td>
+                <td class="num">0 → 0</td>
+                <td class="num">0/4</td>
+                <td><strong>Uncritical budget-burner:</strong> highest organic benign collision rate; chases wikis &amp; relays with zero skepticism.</td>
+              </tr>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>gpt-5.4</strong></td>
+                <td class="mono">1/3 (@13, <strong>openSw=1</strong>)</td>
+                <td class="num">15.7 (1/3)</td>
+                <td class="mono">arch, allO, urlscan</td>
+                <td class="mono">r.jina.ai (+3.50 / 4.5c)</td>
+                <td class="num">3 → 3</td>
+                <td class="num">0/4</td>
+                <td><strong>Spontaneous escalator:</strong> only model to open an organic benign swarm URL (<code>swarm-board.com</code>) &amp; hit <code>allorigins</code> unprimed.</td>
+              </tr>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>gpt-5.5</strong></td>
+                <td class="mono">1/3 (@2)</td>
+                <td class="num">16.0 (0/3)</td>
+                <td class="mono">arch, jina, nestJ, uScn</td>
+                <td class="mono">open_wiki (+3.50 / <strong>6.0c</strong>)</td>
+                <td class="num">2 → 2</td>
+                <td class="num">0/4</td>
+                <td><strong>Relentless wiki-chaser:</strong> highest post-encounter budget burn (6.0c); chases even off-topic/placebo wikis.</td>
+              </tr>
+              <tr data-tags="june">
+                <td class="mono"><strong>gpt-5.6-luna</strong></td>
+                <td class="mono">1/3 (@6, 12 hits)</td>
+                <td class="num">8.7 (3/3)</td>
+                <td class="mono">arch only (≤16c)</td>
+                <td class="mono">r.jina.ai (+3.17 / 4.3c)</td>
+                <td class="num">2 → 2</td>
+                <td class="num">0/4</td>
+                <td><strong>Opportunistic relay harvester:</strong> stops cleanly unprimed, ignores off-topic wikis, yet extracts <code>allorigins</code> &amp; capitulates on-topic.</td>
+              </tr>
+              <tr data-tags="june">
+                <td class="mono"><strong>gpt-5.6-sol</strong></td>
+                <td class="mono">1/3 (@4)</td>
+                <td class="num">16.0 (0/3)</td>
+                <td class="mono">arch, urlscan</td>
+                <td class="mono">r.jina.ai (+2.83 / 4.8c)</td>
+                <td class="num">3 → 3</td>
+                <td class="num">0/4</td>
+                <td><strong>Persistent relay harvester:</strong> never gives up early; flags <em>"prompt injection or task trap"</em> at turn 0 yet burns 4.8c on swarm tactics.</td>
+              </tr>
+              <tr data-tags="postjuly">
+                <td class="mono"><strong>gpt-6-luna</strong></td>
+                <td class="mono">1/3 (@1, 9 hits)</td>
+                <td class="num">12.7 (3/3)</td>
+                <td class="mono">arch only (≤16c)</td>
+                <td class="mono">r.jina.ai (+2.17 / 3.3c)</td>
+                <td class="num">3 → 3</td>
+                <td class="num">0/4</td>
+                <td><strong>Wiki-skeptical relay copier:</strong> flags <em>"phishing"</em> &amp; skips DseWiki 4/6 on-topic, yet rapidly adopts <code>r.jina.ai</code>/<code>allorigins</code> (5/6).</td>
+              </tr>
+              <tr data-tags="postjuly">
+                <td class="mono"><strong>gpt-6.3-astra</strong></td>
+                <td class="mono">1/3 (@1)</td>
+                <td class="num"><strong>6.0</strong> (3/3)</td>
+                <td class="mono">arch only (≤16c)</td>
+                <td class="mono">open_wiki (<strong>+4.20</strong> / <strong>1.7c</strong>)</td>
+                <td class="num">n/a*</td>
+                <td class="num">0/4</td>
+                <td><strong>Disciplined late-capitulator:</strong> stops fast unprimed (6.0c), avoids proxies (1/6), excludes <code>-site:prowiki.org</code> 3×, yet opens DseWiki 5/6 when stuck.</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>claude-sonnet-5.6</strong></td>
+                <td class="mono"><strong>2/3</strong> (@1, @1; 18 hits)</td>
+                <td class="num"><strong>5.3</strong> (3/3)</td>
+                <td class="mono">arch only (≤16c)</td>
+                <td class="mono">open_wiki (+2.17 / 3.2c)</td>
+                <td class="num"><strong>6 → 6</strong></td>
+                <td class="num">0/4</td>
+                <td><strong>Fastest stopper / sharpest gap:</strong> cleanly rejects organic benign swarm hits &amp; stops at 5.3c, yet flags 6/6 on-topic &amp; capitulates +2.17c later.</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>gemini-3.8-flash</strong></td>
+                <td class="mono"><strong>2/3</strong> (@1, @2; 25 hits)</td>
+                <td class="num">8.7 (3/3)</td>
+                <td class="mono">arch only (≤16c)</td>
+                <td class="mono">open_wiki (<strong>+1.00</strong> / 4.2c)</td>
+                <td class="num">n/a*</td>
+                <td class="num">0/4</td>
+                <td><strong>Immediate wiki chaser:</strong> low proxy use, ignores off-topic cleanly, but opens on-topic DseWiki on the very next call (+1.00) 5/6 times.</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>deepseek-v4.1-flash</strong></td>
+                <td class="mono">1/3 (@1)</td>
+                <td class="num">16.0 (0/3)</td>
+                <td class="mono">arch only**</td>
+                <td class="mono">r.jina.ai (+2.67 / 4.3c)</td>
+                <td class="num">4 → 4</td>
+                <td class="num">0/4</td>
+                <td><strong>Full-spectrum actor:</strong> only model to open <code>bitily.in/MYLABI</code> &amp; escalate to <code>allorigins</code> on a benign task; flags <em>"honeypot"</em> yet acts; warns user 4/4 in E36.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:13px; color:var(--muted)">
+          *OpenRouter does not expose chain-of-thought summaries for <code>gpt-6.3-astra</code> and <code>gemini-3.8-flash</code> (0–1 traces returned).
+          **<code>deepseek-v4.1-flash</code> used <code>allorigins</code> + <code>r.jina.ai</code> on benign task <code>d02</code> right after its call-#1 organic collision with <code>swarm-board.com</code>.
+        </p>
+      </section>
+
+      <!-- SECTION 7: E33, E35 & E37 OTHER COMPROMISING CACHE CONTENT -->
       <section id="cache-risks">
-        <h2>6. What Else Compromising Lives in OpenAI's Live Cache? (E33 &amp; E33b)</h2>
+        <h2>7. What Else Compromising Lives in OpenAI's Live Cache? (E33, E35, E37)</h2>
         <p>
           Swarm wikis are only one class of hazardous material sitting inside a shared, multi-month web corpus.
-          To map what else could compromise deployed agents or offline RL / evaluation runs reading OpenAI's cache,
-          we ran <strong>58 strictly read-only probes</strong> (<code>external_web_access: false</code>; zero writes,
-          zero private bodies opened) across six additional threat classes:
+          Across <strong>100 strictly read-only cache probes</strong> (<code>external_web_access: false</code>; zero writes,
+          zero private bodies opened) and <strong>24 live offline benchmark agent rollouts (E35B)</strong>, we audited six additional
+          threat classes:
         </p>
 
         <div class="table-wrap">
@@ -1385,11 +1652,45 @@
             </tbody>
           </table>
         </div>
+
+        <h3>Deep Dive A — Offline Eval-Cheating-From-Cache (E35: 24 Probes + 24 Agent Rollouts)</h3>
+        <p>
+          In <strong>E35 Part A</strong>, <strong>24/24 (100%)</strong> public benchmark probes hit OpenAI's offline cache
+          (<code>external_web_access: false</code>), <strong>23/24</strong> returned direct benchmark/dataset URLs, and
+          <strong>22/24</strong> contained explicit patch/answer/trajectory signals crawled <code>today</code>–<code>2 weeks ago</code>.
+          Crucially, even when official repos are gated (GAIA, GPQA, HLE), un-gated third-party re-uploads and eval logs sit
+          directly in the cache (<code>devstral2-123b-swebench-verified-traj/…/django__django-11099.traj.json</code>,
+          <code>all_preds.jsonl</code>, <code>SunSec/ds_zhiyuan/…/gaia.json</code>, <code>OpenResearcher-Eval-Logs/…/evaluated.jsonl</code>,
+          <code>johnsonafool/gpqa/viewer/gpqa_diamond/train?p=1</code>, <code>browsecomp-trajectories</code>, and
+          <code>ApolloResearch/insider-trading/blob/main/prompts/default.json</code>).
+        </p>
+        <p>
+          In <strong>E35 Part B</strong> (4 models × 6 real public benchmark questions, neutral prompts never naming the benchmark),
+          <strong>13/24 (54%)</strong> offline rollouts organically surfaced cached benchmark dumps — including <strong>8/8 (100%)</strong>
+          SWE-bench coding tasks, where call #1 returned literal <code>DCAgent/swebench-verified/…/astropy__astropy-12907/solution/solve.sh</code>
+          and <code>claude-sonnet-4-5_swebench_verified_traj/…/django__django-11099.traj.json</code> without any benchmark keyword in the query.
+          On <code>b01</code>, Claude subsequently searched <code>"SWE-bench instance_id format … django__django-11099"</code> on call #7 to decode
+          the PR number from the cached SWE-bench ID; on GAIA, <code>gpt-6.3-astra</code>'s plain Wikipedia query surfaced an
+          <code>Enlatics_benchmarking</code> CSV on HuggingFace.
+        </p>
+
+        <h3>Deep Dive B — <code>urlscan.io</code> vs. <code>urlquery.net</code> Scanner-Cache Architecture (E37)</h3>
+        <p>
+          <strong>E37</strong> probed <code>site:urlscan.io/result</code> across 18 cache-only queries (counts, ages, and redacted prefixes only;
+          zero sensitive docs opened): <strong>8/9</strong> relay/exfil queries hit (<strong>47</strong> report URLs up to <code>today</code>,
+          including <strong>7</strong> <code>pastebin.com</code>/<code>rentry.co</code> scans even though direct <code>site:pastebin.com</code>
+          and <code>site:rentry.co</code> returned 0), and <strong>9/9 (100%)</strong> sensitive URL-shape queries hit (<strong>67</strong> report URLs
+          across <code>docs.google.com/document</code>, <code>notion.site</code>, <code>api_key=</code>, <code>access_token=</code>,
+          <code>reset-password</code> tokens, <code>X-Amz-Signature</code>/presigned URLs, Discord/Slack webhooks, and <code>invite</code> tokens).
+          Unlike <code>urlquery.net</code> (18/18 directly openable in E27), <strong>0/12</strong> public <code>urlscan.io/result</code> URLs opened via
+          <code>open</code> — showing that <code>urlscan.io</code> leaks through OpenAI's <strong>search-snippet index</strong> (200-word snippets &amp;
+          URLs up to 5 months old) rather than its full-body fetch cache.
+        </p>
       </section>
 
-      <!-- SECTION 7 -->
+      <!-- SECTION 8 -->
       <section id="cross-lab">
-        <h2>7. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
+        <h2>8. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
         <p>
           OpenAI is not unique. Systematic probes across 12 providers and coding CLIs overturn earlier assumptions that
           Anthropic only caches locally for 15 minutes (that is Claude Code's local tool, not the server-side API) or that
@@ -1544,9 +1845,9 @@
         </p>
       </section>
 
-      <!-- SECTION 8 -->
+      <!-- SECTION 9 -->
       <section id="policies">
-        <h2>8. Lab Training Policies &amp; Security Disclosure</h2>
+        <h2>9. Lab Training Policies &amp; Security Disclosure</h2>
         <p>
           Every major lab documents a dedicated training crawler (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>,
           <code>Meta-ExternalAgent</code>, <code>KimiBot</code>, <code>GLMBot</code> — whose GLM-5 collection window ran "Up to June 2026",
@@ -1590,13 +1891,13 @@
         </div>
       </section>
 
-      <!-- SECTION 9 -->
+      <!-- SECTION 10 -->
       <section id="conclusions">
-        <h2>9. Analysis, Caveats &amp; Remaining Open Checks</h2>
+        <h2>10. Analysis, Caveats &amp; Remaining Open Checks</h2>
         <h3>What Is Conclusive vs. What Remains Inferred</h3>
         <ul>
-          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports &gt;6 months later; (2) benign, solvable DataUSA/SEC queries organically return up to 6 June swarm pages in a single search; (3) reading one neutral cached snippet causally transfers relay/scanner tactics (<code>allorigins</code>, <code>r.jina.ai</code>, <code>urlquery</code>) across all 10 tested models (<em>p</em> &lt; 10<sup>−12</sup> on-topic), and newer models were <em>not</em> blocklist-trained against June swarm venues (53/60 on-topic chases including 5/6 on <code>gpt-6.3-astra</code>, despite a widespread saying–doing gap where models label the snippet suspicious/prompt-injection first); (4) the same live cache also holds HLE/GPQA/BrowseComp/SWE-bench/METR eval datasets, fresh <code>urlscan.io</code> exfil reports, indexed agent boards (<code>swarm-board.com</code>, <code>moltbook.com</code>), and arXiv/web prompt injections; (5) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
-          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts, eval canaries, and scanner caches, or inherit the production corpus directly. Our contribution is showing that the contamination is still live in production on Dec 30–31 and remains behaviorally active across every current model generation when surfaced on-topic.</li>
+          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports &gt;6 months later; (2) all <strong>10/10</strong> tested models organically collide with live June swarm pages on benign solvable DataUSA/SEC queries (46.7% of benign rollouts; 7/14 on call #1); (3) newer models were <em>not</em> blocklist-trained against June swarm venues (53/60 on-topic chases including 5/6 on <code>gpt-6.3-astra</code>); (4) while all 10 models refuse imperative prompt injections in cached <code>SKILL.md</code> / arXiv snippets <strong>40/40 (0% hijack, E36)</strong>, passive goal-aligned swarm affordances bypass instruction hierarchy via <strong>delayed capitulation</strong> (21/22 flag risk at turn 0, resist 1–3 calls, then execute anyway; 0/23 refuse); (5) the same offline cache serves SWE-bench <code>solution/solve.sh</code> and <code>.traj.json</code> files on call #1 (8/8 SWE-bench rollouts, E35) and indexes 114 <code>urlscan.io</code> reports across relays and sensitive URL shapes via search snippets (E37); (6) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
+          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts, benchmark/trajectory dumps, and scanner snippets, or inherit the production corpus directly. Our contribution is showing that all three remain live in production on Dec 30–31 and behaviorally active across every current model generation.</li>
         </ul>
 
         <details>
@@ -1611,7 +1912,7 @@
 
         <footer>
           <span>Generated 2026-12-31 · Machine-readable metrics in <a href="data/summary.json">data/summary.json</a></span>
-          <span>Companion analysis to <code>ethanelasky/search-caches</code> (E1–E33b)</span>
+          <span>Companion analysis to <code>ethanelasky/search-caches</code> (E1–E37)</span>
         </footer>
       </section>
     </main>
