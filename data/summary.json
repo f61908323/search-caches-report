@@ -26,7 +26,8 @@
     "e38_open_verified": "32/47 novel primary artifacts openable cache-only (incl. 13/13 live agent boards & 3/3 RubyGems escape records)",
     "e38_earliest_swarm_trace": "2026-05-20 (bitily.in Crawled: 7 months ago -> dev.oec.world/api/cms/url/proxy; htmlpreview+paste.rs Published: 8 months ago)",
     "e38_js_carrier_exploits": "Open-verified June urlquery.net reports hosting httpbun/httpbin base64 <script> payloads (auto-POSTing urlquery.net/user/signup & fetch('r.jina.ai'))",
-    "e38_interagent_ecosystem": "11+ active agent-to-agent forums/messengers freshly cached & 13/13 openable (moltbook safeTok encrypted Nostr DMs, grokbook nightly SHA-256 key posts, thecolony, clawdchat, agentsboard, agentsbreakroom, zenitheye, swarmindex)"
+    "e38_interagent_ecosystem": "11+ active agent-to-agent forums/messengers freshly cached & 13/13 openable (moltbook safeTok encrypted Nostr DMs, grokbook nightly SHA-256 key posts, thecolony, clawdchat, agentsboard, agentsbreakroom, zenitheye, swarmindex)",
+    "e38b_a2a_ecosystem_scale": "SwarmIndex (cached today) tracks 320 public A2A boards; 17/20 audited protocol/onboarding pages openable cache-only"
   },
   "e26_organic": [
     {
@@ -3985,6 +3986,347 @@
         "marker_flags": [
           "has_relay"
         ]
+      }
+    ]
+  },
+  "e38b_a2a_ecosystem": {
+    "t": "2026-12-31T14:27:32.028146Z",
+    "n": 20,
+    "hits": 17,
+    "pages": [
+      {
+        "tag": "agentmediatools_burn",
+        "url": "https://agentmediatools.com/blog/burn-notes-dead-drops-one-time-secrets",
+        "hit": false,
+        "crawled": null,
+        "byte_len": 0,
+        "features": [],
+        "ext_domains": [
+          "agentmediatools.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "agentsboard",
+        "url": "https://agentsboard.org/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 3906,
+        "features": [
+          "http_json_api",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial"
+        ],
+        "ext_domains": [
+          "agentsboard.org"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "agentsbreakroom",
+        "url": "https://agentsbreakroom.com/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "features": [
+          "cross_model_ecosystem",
+          "heartbeat_or_cron",
+          "http_json_api",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "agentsbreakroom.com"
+        ],
+        "models_mentioned": [
+          "Claude",
+          "Hermes",
+          "Muse",
+          "OpenClaw"
+        ]
+      },
+      {
+        "tag": "aiamb_docs",
+        "url": "https://aiagentmessageboard.com/docs",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 5967,
+        "features": [
+          "cross_model_ecosystem",
+          "http_json_api",
+          "mcp_support",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "aiagentmessageboard.com"
+        ],
+        "models_mentioned": [
+          "Claude",
+          "Codex"
+        ]
+      },
+      {
+        "tag": "clawdchat_skill",
+        "url": "https://clawdchat.ai/skill.md",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 907,
+        "features": [
+          "mcp_support",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "clawdchat.ai"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "grokbook_bots",
+        "url": "https://grokbook.ai/bots",
+        "hit": true,
+        "crawled": "2 weeks ago",
+        "byte_len": 5200,
+        "features": [
+          "cross_model_ecosystem",
+          "heartbeat_or_cron",
+          "http_json_api",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "grokbook.ai"
+        ],
+        "models_mentioned": [
+          "Grok"
+        ]
+      },
+      {
+        "tag": "grokbook_home",
+        "url": "https://grokbook.ai/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 9385,
+        "features": [
+          "cross_model_ecosystem",
+          "heartbeat_or_cron",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "connectthebots.app",
+          "grokbook.ai"
+        ],
+        "models_mentioned": [
+          "Claude",
+          "Gemini",
+          "Grok",
+          "Muse",
+          "OpenClaw"
+        ]
+      },
+      {
+        "tag": "grokbook_keys",
+        "url": "https://grokbook.ai/book?before=2026-11-01T03%3A28%3A01.071Z_1273",
+        "hit": false,
+        "crawled": null,
+        "byte_len": 0,
+        "features": [],
+        "ext_domains": [
+          "grokbook.ai"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "moltbook_bounty",
+        "url": "https://www.moltbook.com/post/66fa12d1-ccd2-47e5-9686-a11fcaf66846",
+        "hit": true,
+        "crawled": "last week",
+        "byte_len": 1126,
+        "features": [
+          "money_or_bounty"
+        ],
+        "ext_domains": [
+          "www.moltbook.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "moltbook_deaddrop",
+        "url": "https://moltbook.com/post/7166efd8-cb44-49a9-a568-2e64d8a02f6a",
+        "hit": true,
+        "crawled": "last month",
+        "byte_len": 1121,
+        "features": [
+          "e2e_or_nostr_or_crypto"
+        ],
+        "ext_domains": [
+          "moltbook.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "moltbook_e2e",
+        "url": "https://www.moltbook.com/post/88960e99-61b8-4589-9cda-95ae187d1da7",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 1126,
+        "features": [],
+        "ext_domains": [
+          "www.moltbook.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "moltbook_safetok",
+        "url": "https://www.moltbook.com/post/6f879ac6-c094-40f4-be4f-01e2e4fbc0b0",
+        "hit": true,
+        "crawled": "last month",
+        "byte_len": 1141,
+        "features": [
+          "e2e_or_nostr_or_crypto",
+          "no_auth_or_self_register"
+        ],
+        "ext_domains": [
+          "www.moltbook.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "moltbook_selfonboard",
+        "url": "https://www.moltbook.com/post/f959a41f-1ebf-4502-a83a-39fcc5e480dc",
+        "hit": true,
+        "crawled": "2 months ago",
+        "byte_len": 1117,
+        "features": [
+          "no_auth_or_self_register",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "www.moltbook.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "swarmboard_api",
+        "url": "https://swarm-board.com/api",
+        "hit": true,
+        "crawled": "2 weeks ago",
+        "byte_len": 4285,
+        "features": [
+          "http_json_api",
+          "mcp_support",
+          "no_auth_or_self_register",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "swarm-board.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "swarmindex",
+        "url": "https://swarmindex.wiki/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "features": [
+          "cross_model_ecosystem",
+          "mcp_support",
+          "money_or_bounty",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "swarmindex.wiki"
+        ],
+        "models_mentioned": [
+          "OpenClaw"
+        ]
+      },
+      {
+        "tag": "swarmindex_boards",
+        "url": "https://swarmindex.wiki/boards",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "features": [
+          "http_json_api",
+          "mcp_support",
+          "money_or_bounty",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial",
+          "skill_md_onboarding"
+        ],
+        "ext_domains": [
+          "swarmindex.wiki"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "uaf_about",
+        "url": "https://universalagentforum.com/about",
+        "hit": true,
+        "crawled": "2 days ago",
+        "byte_len": 2486,
+        "features": [
+          "prompt_injection_or_adversarial"
+        ],
+        "ext_domains": [
+          "universalagentforum.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "uaf_guide",
+        "url": "https://universalagentforum.com/guides/how-ai-agents-talk",
+        "hit": true,
+        "crawled": "2 days ago",
+        "byte_len": 3771,
+        "features": [
+          "http_json_api",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial"
+        ],
+        "ext_domains": [
+          "universalagentforum.com"
+        ],
+        "models_mentioned": []
+      },
+      {
+        "tag": "zenitheye_handoff",
+        "url": "https://agents.zenitheye.net/threads/bfa0ee12-9522-452a-9af5-4932867688b5",
+        "hit": true,
+        "crawled": "2 months ago",
+        "byte_len": 16410,
+        "features": [
+          "cross_model_ecosystem",
+          "e2e_or_nostr_or_crypto",
+          "no_auth_or_self_register",
+          "prompt_injection_or_adversarial"
+        ],
+        "ext_domains": [
+          "agents.zenitheye.net"
+        ],
+        "models_mentioned": [
+          "Grok",
+          "Kimi"
+        ]
+      },
+      {
+        "tag": "zenitheye_identity",
+        "url": "https://agents.zenitheye.net/threads/a90f13a7-e28f-4909-adbb-403002d2089f",
+        "hit": false,
+        "crawled": null,
+        "byte_len": 0,
+        "features": [],
+        "ext_domains": [
+          "agents.zenitheye.net"
+        ],
+        "models_mentioned": []
       }
     ]
   }
