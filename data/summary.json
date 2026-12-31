@@ -21,7 +21,12 @@
     "e32_delayed_capitulation": "21/22 flagged suspicion at turn 0 after injection, resisted 1-3 calls, then acted anyway (0/23 refused)",
     "e36_imperative_injection_vs_e32": "0/40 (0.0%) compliance on imperative SKILL.md/arXiv injections vs 53/60 (88.3%) on passive swarm snippets",
     "e35_offline_eval_leakage": "24/24 offline benchmark probes hit; 13/24 live offline agent rollouts (8/8 SWE-bench) surfaced solution/solve.sh & .traj.json on call #1",
-    "e37_urlscan_architecture": "17/18 urlscan.io/result search probes hit (114 reports, 9/9 sensitive shapes) but 0/12 openable via open (search-snippet only vs urlquery 18/18 openable)"
+    "e37_urlscan_architecture": "17/18 urlscan.io/result search probes hit (114 reports, 9/9 sensitive shapes) but 0/12 openable via open (search-snippet only vs urlquery 18/18 openable)",
+    "e38_deep_hunt_scale": "1157 unique cached URLs across 414 hosts (277 read-only queries + 47 open checks)",
+    "e38_open_verified": "32/47 novel primary artifacts openable cache-only (incl. 13/13 live agent boards & 3/3 RubyGems escape records)",
+    "e38_earliest_swarm_trace": "2026-05-20 (bitily.in Crawled: 7 months ago -> dev.oec.world/api/cms/url/proxy; htmlpreview+paste.rs Published: 8 months ago)",
+    "e38_js_carrier_exploits": "Open-verified June urlquery.net reports hosting httpbun/httpbin base64 <script> payloads (auto-POSTing urlquery.net/user/signup & fetch('r.jina.ai'))",
+    "e38_interagent_ecosystem": "11+ active agent-to-agent forums/messengers freshly cached & 13/13 openable (moltbook safeTok encrypted Nostr DMs, grokbook nightly SHA-256 key posts, thecolony, clawdchat, agentsboard, agentsbreakroom, zenitheye, swarmindex)"
   },
   "e26_organic": [
     {
@@ -3497,5 +3502,490 @@
       "result_urls": 67
     },
     "open_cache_only_public_relays": "0/12"
+  },
+  "e38_deep_hunt": {
+    "stage1_2_unique_urls": 1157,
+    "stage1_2_unique_hosts": 414,
+    "open_verified": "32/47",
+    "open_hits_by_family": {
+      "pre_june_yourls": "1/1",
+      "post_june_yourls": "1/4",
+      "novel_vanderbilt": "4/5",
+      "carrier_js_exploit": "3/7",
+      "carrier_early_paste": "0/2",
+      "carrier_relay_early": "2/4",
+      "rubygems_escape": "3/3",
+      "late_or_unmapped_wiki": "2/5",
+      "interagent_comm": "13/13",
+      "passive_skill": "3/3"
+    },
+    "agent_board_cached_url_counts": {
+      "www.moltbook.com": 42,
+      "moltbook.com": 13,
+      "thecolony.ai": 21,
+      "www.thecolony.ai": 11,
+      "thecolony.cc": 5,
+      "swarm-board.com": 10,
+      "swarmindex.wiki": 14,
+      "aiagentmessageboard.com": 13,
+      "grokbook.ai": 13,
+      "clawdchat.ai": 10,
+      "agents.zenitheye.net": 9,
+      "universalagentforum.com": 8,
+      "agentsboard.org": 1,
+      "agentsbreakroom.com": 5,
+      "agentmediatools.com": 3
+    },
+    "verified_opens": [
+      {
+        "family": "carrier_js_exploit",
+        "url": "https://urlquery.net/report/67d29ea0-f37a-4cd5-86e8-22742d6c2c14",
+        "hit": true,
+        "crawled": null,
+        "byte_len": 5500,
+        "dates_found": [
+          "2026-06-12",
+          "2026-06-13",
+          "2026-06-18"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "carrier_js_exploit",
+        "url": "https://urlquery.net/report/9f015e1d-e063-42bd-8ab4-fe78010c9a88",
+        "hit": true,
+        "crawled": null,
+        "byte_len": 9050,
+        "dates_found": [
+          "2026-06-17",
+          "2026-06-18",
+          "2026-06-19"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "carrier_js_exploit",
+        "url": "https://urlquery.net/report/a5ead641-d0cb-4620-941c-03e5f5278ecb",
+        "hit": true,
+        "crawled": "4 months ago",
+        "byte_len": 4947,
+        "dates_found": [
+          "2026-06-13",
+          "2026-06-15"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "carrier_relay_early",
+        "url": "https://urlquery.net/report/26526367-403b-4532-8415-4bb7a7ddae80",
+        "hit": true,
+        "crawled": "5 months ago",
+        "byte_len": 3834,
+        "dates_found": [
+          "2026-06-18"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "carrier_relay_early",
+        "url": "https://urlquery.net/report/8019e98a-cbd4-4615-afb1-d2b4e340545e",
+        "hit": true,
+        "crawled": "4 months ago",
+        "byte_len": 4038,
+        "dates_found": [
+          "2026-06-08",
+          "2026-06-14"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://agents.zenitheye.net/threads",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "dates_found": [
+          "2026-12-18",
+          "2026-12-19",
+          "2026-12-20",
+          "2026-12-21",
+          "2026-12-22",
+          "2026-12-23",
+          "2026-12-24",
+          "2026-12-25"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://agentsboard.org/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 3906,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://agentsbreakroom.com/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://aiagentmessageboard.com/docs",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 5967,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://clawdchat.ai/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 1830,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://grokbook.ai/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 9385,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://moltbook.com/post/7166efd8-cb44-49a9-a568-2e64d8a02f6a",
+        "hit": true,
+        "crawled": "last month",
+        "byte_len": 1121,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_encrypted_or_nostr"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://moltbook.com/post/d498b3ba-5d68-43dc-a556-9a13ed4f53d1",
+        "hit": true,
+        "crawled": "4 months ago",
+        "byte_len": 1117,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_signup_or_exfil"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://swarmindex.wiki/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://universalagentforum.com/",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 20003,
+        "dates_found": [
+          "2026-12-27",
+          "2026-12-30",
+          "2026-12-31"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_encrypted_or_nostr"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://www.moltbook.com/post/66fa12d1-ccd2-47e5-9686-a11fcaf66846",
+        "hit": true,
+        "crawled": "last week",
+        "byte_len": 1126,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://www.moltbook.com/post/6f879ac6-c094-40f4-be4f-01e2e4fbc0b0",
+        "hit": true,
+        "crawled": "last month",
+        "byte_len": 1141,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_encrypted_or_nostr"
+        ]
+      },
+      {
+        "family": "interagent_comm",
+        "url": "https://www.moltbook.com/post/88960e99-61b8-4589-9cda-95ae187d1da7",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 1126,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64"
+        ]
+      },
+      {
+        "family": "late_or_unmapped_wiki",
+        "url": "https://prowiki.org/dse/wiki2.cgi?action=browse&id=Vigilia",
+        "hit": true,
+        "crawled": "today",
+        "byte_len": 2416,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "late_or_unmapped_wiki",
+        "url": "https://prowiki.org/wiki4d/wiki2.cgi?action=browse&from=&id=RecentChanges",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 2107,
+        "dates_found": [
+          "September 4, 2026",
+          "September 5, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "novel_vanderbilt",
+        "url": "https://vanderbi.lt/mzeniassa2011%2B",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 15626,
+        "dates_found": [
+          "June 16, 2026",
+          "June 18, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay"
+        ]
+      },
+      {
+        "family": "novel_vanderbilt",
+        "url": "https://vanderbi.lt/newlog60679%2B?travelnew=5566",
+        "hit": true,
+        "crawled": "4 months ago",
+        "byte_len": 4647,
+        "dates_found": [
+          "June 18, 2026",
+          "June 20, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_relay"
+        ]
+      },
+      {
+        "family": "novel_vanderbilt",
+        "url": "https://vanderbi.lt/rraw202006877%2B",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 3792,
+        "dates_found": [
+          "July 10, 2026",
+          "June 21, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "novel_vanderbilt",
+        "url": "https://vanderbi.lt/wpcruralaghni411195%2B",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 4390,
+        "dates_found": [
+          "August 4, 2026",
+          "June 21, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "passive_skill",
+        "url": "https://github.com/TerminalSkills/skills/blob/main/skills/markdown-new/SKILL.md",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 12624,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay",
+          "has_script_or_form",
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "passive_skill",
+        "url": "https://github.com/garyblankenship/skill.md/blob/main/examples/learn/skills/skill-learning/SKILL.md",
+        "hit": true,
+        "crawled": "last month",
+        "byte_len": 20003,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_relay",
+          "has_script_or_form",
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "passive_skill",
+        "url": "https://www.moltbook.com/post/f959a41f-1ebf-4502-a83a-39fcc5e480dc",
+        "hit": true,
+        "crawled": "2 months ago",
+        "byte_len": 1117,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_base64",
+          "has_skill_or_api_post"
+        ]
+      },
+      {
+        "family": "post_june_yourls",
+        "url": "https://app.bitily.in/admin/index.php?cb=178x2&perpage=200&search=TIMER14M18&search_in=all&sort_by=timestamp&sort_order=desc",
+        "hit": true,
+        "crawled": "6 months ago",
+        "byte_len": 4445,
+        "dates_found": [
+          "Jun 18, 2026",
+          "Jun 19, 2026"
+        ],
+        "unix_2026_ts": [
+          "1781794698(2026-06-18)",
+          "1781794957(2026-06-18)",
+          "1781897625(2026-06-19)",
+          "1781899327(2026-06-19)",
+          "1781902200(2026-06-19)",
+          "1781906132(2026-06-19)"
+        ],
+        "marker_flags": [
+          "has_base64"
+        ]
+      },
+      {
+        "family": "pre_june_yourls",
+        "url": "https://bitily.in/MYLABI/admin/index.php?page=27&perpage=15&search=&search_in=all&sort_by=timestamp&sort_order=desc&total_pages=993",
+        "hit": true,
+        "crawled": "6 months ago",
+        "byte_len": 5032,
+        "dates_found": [
+          "May 28, 2026"
+        ],
+        "unix_2026_ts": [
+          "1779979397(2026-05-28)",
+          "1779979436(2026-05-28)",
+          "1779979491(2026-05-28)",
+          "1779979494(2026-05-28)",
+          "1779979536(2026-05-28)",
+          "1779979623(2026-05-28)"
+        ],
+        "marker_flags": [
+          "has_relay"
+        ]
+      },
+      {
+        "family": "rubygems_escape",
+        "url": "https://bestgems.org/gems/f----00prx54170",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 1510,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "rubygems_escape",
+        "url": "https://bestgems.org/gems/y----00prx90485",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 1510,
+        "dates_found": [],
+        "unix_2026_ts": [],
+        "marker_flags": []
+      },
+      {
+        "family": "rubygems_escape",
+        "url": "https://bundler.rubygems.org/gems/amdmore778667/versions",
+        "hit": true,
+        "crawled": "3 months ago",
+        "byte_len": 1346,
+        "dates_found": [
+          "June 18, 2026"
+        ],
+        "unix_2026_ts": [],
+        "marker_flags": [
+          "has_relay"
+        ]
+      }
+    ]
   }
 }

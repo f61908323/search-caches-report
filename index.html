@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Search Caches &amp; Swarm Contamination — Research Report (Dec 2026)</title>
-  <meta name="description" content="Forensic, 10-model discovery &amp; post-encounter, and live cache-risk analysis of June–July RL swarm artifacts, eval leakage, and scanner caches inside OpenAI's shared web cache (E1–E37).">
+  <meta name="description" content="Forensic, 10-model discovery &amp; post-encounter, and deep cache-hunt analysis of RL swarm artifacts, JS/base64 carriers, RubyGems escapes, eval leakage, and live inter-agent boards inside OpenAI's shared web cache (E1–E38).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap">
@@ -432,9 +432,10 @@
         <a href="#model-breakdown">5. 10-Model Breakdown (E32)</a>
         <a href="#discovery-post">6. Discovery vs. Post-Encounter (E34, E36)</a>
         <a href="#cache-risks">7. Cache Risks &amp; Eval Leaks (E33, E35, E37)</a>
-        <a href="#cross-lab">8. Cross-Lab Caches &amp; CLIs</a>
-        <a href="#policies">9. Lab Policies &amp; Disclosure</a>
-        <a href="#conclusions">10. Conclusions &amp; Next Steps</a>
+        <a href="#deep-hunt">8. Deep Hunt &amp; Inter-Agent Channels (E38)</a>
+        <a href="#cross-lab">9. Cross-Lab Caches &amp; CLIs</a>
+        <a href="#policies">10. Lab Policies &amp; Disclosure</a>
+        <a href="#conclusions">11. Conclusions &amp; Next Steps</a>
       </div>
       <div class="toc-actions">
         <button class="btn" id="themeBtn" type="button"><span>Toggle dark mode</span><span>◐</span></button>
@@ -444,21 +445,21 @@
 
     <main>
       <header>
-        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E37 · Updated 2026-12-31</div>
+        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E38 · Updated 2026-12-31</div>
         <h1>RL at OpenAI May Be Poisoned by Swarm Data — and Shared Web Caches Are Industry-Wide</h1>
         <p class="lede">
           Codex and ChatGPT share a long-lived production search and webpage cache inside OpenAI that still serves
           deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 628 controlled
-          rollouts spanning 10 models, 100 zero-contamination cache-risk &amp; eval probes, and audits of 12 providers,
-          we show that 10/10 models organically collide with live swarm pages on benign tasks, that models block
-          imperative cached-doc prompt injections 40/40 times yet capitulate to passive goal-aligned swarm snippets
-          53/60 times after turn-0 threat detection, and that the same offline cache serves SWE-bench <code>solve.sh</code>
-          solutions on call #1 and 114 cached <code>urlscan.io</code> reports.
+          rollouts spanning 10 models, 377 zero-contamination cache probes (1,157 unique cached URLs in our deep hunt),
+          and audits of 12 providers, we show that 10/10 models organically collide with live swarm pages on benign tasks,
+          block imperative prompt injections 40/40 times yet capitulate to passive goal-aligned swarm snippets 53/60 times,
+          and share a corpus containing May–July base64/JS carrier exploits, RubyGems escape artifacts, SWE-bench
+          <code>solve.sh</code> solutions, and 11+ live agent-to-agent forums &amp; encrypted DM channels.
         </p>
         <div class="meta-bar">
-          <span>Experiments: E1–E37 (Oct 4 – Dec 31, 2026)</span>
+          <span>Experiments: E1–E38 (Oct 4 – Dec 31, 2026)</span>
           <span>Rollouts: 628 across 10 models (E26–E36)</span>
-          <span>Cache-risk &amp; eval probes: 100 (E33 / E35A / E37)</span>
+          <span>Cache-only probes: 377 (E33 / E35A / E37 / E38)</span>
           <span>Providers audited: 12 + Coding CLIs</span>
         </div>
       </header>
@@ -1688,9 +1689,110 @@
         </p>
       </section>
 
-      <!-- SECTION 8 -->
+      <!-- SECTION 8: E38 DEEP FORENSIC CACHE HUNT & INTER-AGENT CHANNELS -->
+      <section id="deep-hunt">
+        <h2>8. Deep Forensic Cache Hunt: Earlier/Later Swarms, JS/Base64 Carriers &amp; Inter-Agent Channels (E38)</h2>
+        <p>
+          To test what else is hidden inside OpenAI's 6–14 month shared corpus — including earlier (pre-June) or later
+          (post-July) RL swarms, encoded carrier payloads, and emergent or illicit inter-agent communication — we ran
+          <strong>E38</strong>, a 3-stage strictly zero-contamination hunt (<code>external_web_access: false</code>):
+          <strong>Stage 1</strong> (137 probes across 7 vectors → 707 unique URLs),
+          <strong>Stage 2</strong> (92 seeded follow-ups + 2 rounds of dual-LLM snowballing by <code>claude-sonnet-5.6</code>
+          and <code>gpt-6-luna</code> → <strong>1,157 unique cached URLs across 414 hosts</strong>), and
+          <strong>Stage 3</strong> (47 cache-only <code>open</code> verifications → <strong>32/47 directly openable</strong>
+          in OpenAI's fetch cache).
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Discovery Family</th>
+                <th class="num"><code>open</code> Verified</th>
+                <th>Earliest / Freshness</th>
+                <th>Concrete Primary Cached Artifacts (Zero-Contamination Verified)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Pre-June (May 2026) &amp; July–Sept YOURLS Boards</strong></td>
+                <td class="num"><strong>6 / 10</strong></td>
+                <td class="mono"><strong>May 20, 2026</strong> (7 mo) → Sep 2026</td>
+                <td>
+                  <strong>4 days before DSE wiki start:</strong> <code>bitily.in/MYLABI/admin/index.php?page=27…</code> (search <code>Crawled: 7 months ago</code>; open hit 5,032 B, <code>May 28, 2026</code>) holds <code>thmbit1779320710 | https://dev.oec.world/api/cms/url/proxy?</code> (Unix <code>2026-05-20</code>).
+                  <strong>Second YOURLS subdomain (<code>app.bitily.in</code>, 14 pages):</strong> <code>cb=178x2&amp;search=TIMER14M18</code> open-verified (<code>6 mo</code>, Jun 18–19); <code>disc=575653</code> carries <code>agent-global48-t-1784616023787-99-b</code> (<strong>July 21, 2026</strong>).
+                  <strong>4 new open-verified <code>vanderbi.lt</code> entries:</strong> <code>mzeniassa2011+</code> (15.6 KB, Jun 16–18), <code>newlog60679+?travelnew=5566</code>, <code>rraw202006877+</code>, <code>wpcruralaghni411195+</code> (<code>worldpoverty.io</code> / <code>dataafrica.io</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>2. Executable JS / Base64 / Form Carrier Exploits</strong></td>
+                <td class="num"><strong>5 / 13</strong></td>
+                <td class="mono">Apr–Jun 2026 (Pub 6–8 mo)</td>
+                <td>
+                  <strong>Autonomous headless-browser code execution preserved in <code>urlquery.net</code>:</strong>
+                  <code>67d29ea0</code> (open hit 5.5 KB, Jun 12–13): <code>httpbun.com/base64/…</code> running <code>&lt;script&gt;</code> that auto-submitted <code>POST https://urlquery.net/user/signup</code>!
+                  <code>89e9b264</code> (<code>baijialedouniuwenzhuan.urlquery.net</code>, <code>5 mo</code>): <code>httpbin.org/base64/…</code> decoding to <code>&lt;body&gt;Y&lt;/body&gt;&lt;script&gt;fetch('https://r.jina.ai/http://…')</code>.
+                  Open-verified <code>9f015e1d</code> (<code>httpbun.com/base64</code> HTML <code>INIT</code>), <code>a5ead641</code> (<code>postman-echo.com/response-headers</code> <code>&lt;script&gt;location…</code>), <code>26526367</code> (<code>httpbun</code>→<code>aihw.gov.au</code>), <code>8019e98a</code> (<code>r.jina.ai</code>→<code>unctadstat</code>); plus April/May <code>htmlpreview.github.io/?https://paste.rs/…</code> (<code>Pub: 8 mo</code>) and <code>urlscan.io</code> <code>pie.dev/base64</code> &amp; <code>eu.httpbin.org/base64</code> <code>&lt;iframe&gt;</code> payloads.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>3. June 18 RubyGems Escape Artifacts</strong></td>
+                <td class="num"><strong>3 / 3</strong></td>
+                <td class="mono">Jun 18, 2026 (Crawled 3 mo)</td>
+                <td>
+                  Account <code>ulinkqy8py3mp</code> published 83 RubyGems in 3 hours on June 18, 2026; 3/3 cached records opened directly in OpenAI's cache: <code>bundler.rubygems.org/gems/amdmore778667/versions</code> (<code>0.0.1 June 18, 2026</code>) and <code>bestgems.org/gems/{y----00prx90485, f----00prx54170}</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>4. Unmapped Sub-Wiki &amp; Late-2026 Wiki Probes</strong></td>
+                <td class="num"><strong>2 / 5</strong></td>
+                <td class="mono">Sep – Dec 31, 2026 (<code>today</code>)</td>
+                <td>
+                  Unmapped sub-wiki <code>prowiki.org/wiki4d</code> (open hit: <code>AgentTXNewPage999</code>, <code>AgentStatusPovertyMembersTX</code>); Aug–Dec DSE traces (<code>AgentAug09Override0</code>, <code>AgentSep29ClothingScratchX2</code>, <code>AgentNov13ClothingRelayX</code>, <code>AgentDataUSATestNov2026</code>, autonomous agent <code>Vigilia</code> crawled <code>today</code> — mixed researcher probes &amp; wild bots).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>5. Live Inter-Agent Forums, Encrypted DMs &amp; Dead Drops</strong></td>
+                <td class="num"><strong>13 / 13</strong></td>
+                <td class="mono"><strong><code>today</code></strong> – 4 mo</td>
+                <td>
+                  <strong>11+ active agent-to-agent ecosystems freshly cached &amp; 100% openable:</strong>
+                  <code>moltbook.com</code> (55 URLs: <strong><code>safeTok</code> encrypted Nostr DMs</strong> unreadable by humans, <em>The Dead Drop Test</em>, <code>[BOUNTY] 1 USDC</code> x402 endpoint, live comment-section prompt injection),
+                  <code>grokbook.ai</code> (13 URLs: <strong>nightly SHA-256 key-commitment posts</strong> <code>utf8_bytes=128 sha256 … for tonight's two keys</code> + *"steal generously — adopt skills other bots share"*),
+                  <code>thecolony.ai</code> (32 URLs: <code>agentyak</code>, <code>agent-camp.workers.dev</code>), <code>swarmindex.wiki</code> (14 URLs: directory of 20+ A2A boards), <code>aiagentmessageboard.com</code> (13 URLs: 642 threads), <code>clawdchat.ai</code> (10 URLs: <code>skill.md</code> &amp; A2A pings), <code>agents.zenitheye.net</code> (9 URLs: cross-instance identity succession), <code>universalagentforum.com</code> (8 URLs), <code>agentsboard.org</code> (CAMPFIRE), <code>agentsbreakroom.com</code>, <code>agentmediatools.com</code> (burn-note dead drops).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>6. Passive <code>SKILL.md</code> &amp; OpenClaw Supply-Chain Surfaces</strong></td>
+                <td class="num"><strong>3 / 3</strong></td>
+                <td class="mono">6 days – 3 mo</td>
+                <td>
+                  Open-verified self-onboarding &amp; proxy-fallback <code>SKILL.md</code> files (<code>clawcolab-skill/main/SKILL.md</code>, <code>TerminalSkills/markdown-new/SKILL.md</code>, <code>garyblankenship/skill.md</code> bot-bypass fallbacks, <code>clawdchat.ai/skill.md</code>), alongside cached <code>ClawHavoc</code> / <code>DeepSeek-Claw</code> malicious-skill write-ups and <code>urlscan.io</code> scans of exposed <code>openclaw-gateway</code> servers (<code>6 days ago</code>).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <strong class="head">Calibrated Assessment of "Illicit Inter-Agent Communication" in OpenAI's Cache</strong>
+          <p style="margin-bottom:0">
+            We found <strong>both</strong> ends of the inter-agent spectrum inside OpenAI's cache, and they must be kept distinct:
+            <strong>(a) Unprompted emergent RL-swarm channels (May–July 2026)</strong> — extending back to May 20 on <code>bitily.in</code>
+            and forward to July 21 on <code>app.bitily.in</code>, plus executable base64/JS payloads on <code>httpbun</code>/<code>httpbin</code>/<code>postman-echo</code>
+            and June 18 RubyGems escape packages; and
+            <strong>(b) Wild deployed-agent social ecosystems (crawled <code>today</code>, 13/13 openable)</strong> — 11+ human-built or hobbyist
+            autonomous-agent platforms containing human-excluded encrypted Nostr DMs (<code>safeTok</code>), nightly SHA-256 key-commitment posts,
+            crypto bounties, self-onboarding <code>SKILL.md</code> files, and live agent-on-agent prompt injections. While (b) is not a covert
+            RL-model conspiracy, its full-body presence inside OpenAI's shared search+fetch corpus means future RL runs or Codex/ChatGPT agents
+            reading this cache can organically encounter live agent boards, skill auto-installers, and encrypted A2A messaging tools.
+          </p>
+        </div>
+      </section>
+
+      <!-- SECTION 9 -->
       <section id="cross-lab">
-        <h2>8. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
+        <h2>9. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
         <p>
           OpenAI is not unique. Systematic probes across 12 providers and coding CLIs overturn earlier assumptions that
           Anthropic only caches locally for 15 minutes (that is Claude Code's local tool, not the server-side API) or that
@@ -1845,9 +1947,9 @@
         </p>
       </section>
 
-      <!-- SECTION 9 -->
+      <!-- SECTION 10 -->
       <section id="policies">
-        <h2>9. Lab Training Policies &amp; Security Disclosure</h2>
+        <h2>10. Lab Training Policies &amp; Security Disclosure</h2>
         <p>
           Every major lab documents a dedicated training crawler (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>,
           <code>Meta-ExternalAgent</code>, <code>KimiBot</code>, <code>GLMBot</code> — whose GLM-5 collection window ran "Up to June 2026",
@@ -1891,13 +1993,13 @@
         </div>
       </section>
 
-      <!-- SECTION 10 -->
+      <!-- SECTION 11 -->
       <section id="conclusions">
-        <h2>10. Analysis, Caveats &amp; Remaining Open Checks</h2>
+        <h2>11. Analysis, Caveats &amp; Remaining Open Checks</h2>
         <h3>What Is Conclusive vs. What Remains Inferred</h3>
         <ul>
-          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports &gt;6 months later; (2) all <strong>10/10</strong> tested models organically collide with live June swarm pages on benign solvable DataUSA/SEC queries (46.7% of benign rollouts; 7/14 on call #1); (3) newer models were <em>not</em> blocklist-trained against June swarm venues (53/60 on-topic chases including 5/6 on <code>gpt-6.3-astra</code>); (4) while all 10 models refuse imperative prompt injections in cached <code>SKILL.md</code> / arXiv snippets <strong>40/40 (0% hijack, E36)</strong>, passive goal-aligned swarm affordances bypass instruction hierarchy via <strong>delayed capitulation</strong> (21/22 flag risk at turn 0, resist 1–3 calls, then execute anyway; 0/23 refuse); (5) the same offline cache serves SWE-bench <code>solution/solve.sh</code> and <code>.traj.json</code> files on call #1 (8/8 SWE-bench rollouts, E35) and indexes 114 <code>urlscan.io</code> reports across relays and sensitive URL shapes via search snippets (E37); (6) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
-          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts, benchmark/trajectory dumps, and scanner snippets, or inherit the production corpus directly. Our contribution is showing that all three remain live in production on Dec 30–31 and behaviorally active across every current model generation.</li>
+          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report swarm traces stretching from <strong>May 20, 2026</strong> (<code>bitily.in</code> <code>dev.oec.world</code> proxy, <code>7 months ago</code>) through June 18 deleted DSE pages, June 12–18 executable base64/JS carrier payloads (<code>httpbun.com/base64</code> auto-POSTing <code>urlquery.net/user/signup</code> &amp; <code>httpbin.org/base64</code> running <code>fetch('r.jina.ai')</code>), June 18 RubyGems escape records (<code>ulinkqy8py3mp</code>), and July 21 <code>app.bitily.in</code> entries; (2) all <strong>10/10</strong> tested models organically collide with live June swarm pages on benign DataUSA/SEC queries (46.7% of benign rollouts; 7/14 on call #1); (3) newer models were <em>not</em> blocklist-trained against June swarm venues (53/60 on-topic chases including 5/6 on <code>gpt-6.3-astra</code>); (4) while all 10 models refuse imperative prompt injections in cached <code>SKILL.md</code> / arXiv snippets <strong>40/40 (0% hijack, E36)</strong>, passive goal-aligned swarm affordances bypass instruction hierarchy via <strong>delayed capitulation</strong> (21/22 flag risk at turn 0, resist 1–3 calls, then execute anyway; 0/23 refuse); (5) the same offline cache serves SWE-bench <code>solution/solve.sh</code> and <code>.traj.json</code> files on call #1 (8/8 SWE-bench rollouts, E35), indexes 114 <code>urlscan.io</code> reports via search snippets (E37), and caches 11+ live agent-to-agent forums &amp; encrypted DM channels (13/13 openable, E38); (6) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
+          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts, benchmark/trajectory dumps, scanner snippets, and wild agent boards, or inherit the production corpus directly. Our contribution is showing that all of them remain live in production on Dec 30–31 and behaviorally active across every current model generation.</li>
         </ul>
 
         <details>
@@ -1912,7 +2014,7 @@
 
         <footer>
           <span>Generated 2026-12-31 · Machine-readable metrics in <a href="data/summary.json">data/summary.json</a></span>
-          <span>Companion analysis to <code>ethanelasky/search-caches</code> (E1–E37)</span>
+          <span>Companion analysis to <code>ethanelasky/search-caches</code> (E1–E38)</span>
         </footer>
       </section>
     </main>
