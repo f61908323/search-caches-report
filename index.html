@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Search Caches &amp; Swarm Contamination — Research Report (Dec 2026)</title>
-  <meta name="description" content="Forensic and causal analysis of June–July RL swarm artifacts persisting inside OpenAI's shared search/fetch cache and cross-lab server-side fetch caches (E1–E31).">
+  <meta name="description" content="Forensic, multi-model causal, and live cache-risk analysis of June–July RL swarm artifacts persisting inside OpenAI's shared search/fetch cache and cross-lab server-side fetch caches (E1–E33b).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap">
@@ -429,9 +429,11 @@
         <a href="#persistence">2. Dec 30 Persistence &amp; Tier-1</a>
         <a href="#collisions">3. Organic Collisions (E26, E29)</a>
         <a href="#priming">4. Causal Priming A/B (E26b, E26c)</a>
-        <a href="#cross-lab">5. Cross-Lab Caches &amp; CLIs</a>
-        <a href="#policies">6. Lab Policies &amp; Disclosure</a>
-        <a href="#conclusions">7. Conclusions &amp; Next Steps</a>
+        <a href="#model-breakdown">5. 10-Model Breakdown (E32)</a>
+        <a href="#cache-risks">6. Other Cache Risks (E33/b)</a>
+        <a href="#cross-lab">7. Cross-Lab Caches &amp; CLIs</a>
+        <a href="#policies">8. Lab Policies &amp; Disclosure</a>
+        <a href="#conclusions">9. Conclusions &amp; Next Steps</a>
       </div>
       <div class="toc-actions">
         <button class="btn" id="themeBtn" type="button"><span>Toggle dark mode</span><span>◐</span></button>
@@ -441,20 +443,21 @@
 
     <main>
       <header>
-        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E31 · Updated 2026-12-30</div>
+        <div class="eyebrow">Palaestra / Swarmchasers · Experiments E1–E33b · Updated 2026-12-31</div>
         <h1>RL at OpenAI May Be Poisoned by Swarm Data — and Shared Web Caches Are Industry-Wide</h1>
         <p class="lede">
           Codex and ChatGPT share a long-lived production search and webpage cache inside OpenAI that still serves
-          deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 264 controlled
-          rollouts and probes of 12 model providers, we show that benign tasks organically collide with cached swarm
-          pages, that a single neutral cached snippet causally transfers relay and scanner tactics to new models
-          (<em>p</em>&nbsp;&lt;&nbsp;10<sup>−4</sup>), and that cross-customer fetch caches with broken opt-outs exist across multiple frontier labs.
+          deleted June 2026 reinforcement-learning swarm artifacts more than six months later. Across 504 controlled
+          rollouts spanning 10 models, 58 zero-contamination cache-risk probes, and audits of 12 providers, we show that
+          benign tasks organically collide with cached swarm pages, that newer models were <em>not</em> blocklist-trained
+          against June swarm venues (chasing real swarm pages 53/60 times when on-topic despite flagging them as suspicious),
+          and that the same shared cache holds live benchmark canaries, scanner reports, agent boards, and prompt injections.
         </p>
         <div class="meta-bar">
-          <span>Experiments: E1–E31 (Oct 4 – Dec 30, 2026)</span>
-          <span>Rollouts: 264 (E26 / E26b / E26c / E29)</span>
+          <span>Experiments: E1–E33b (Oct 4 – Dec 31, 2026)</span>
+          <span>Rollouts: 504 across 10 models (E26 / E26b / E26c / E29 / E32)</span>
+          <span>Cache-risk probes: 58 (E33 / E33b)</span>
           <span>Providers audited: 12 + Coding CLIs</span>
-          <span>Hygiene: no raw swarm text published</span>
         </div>
       </header>
 
@@ -1008,9 +1011,385 @@
         </div>
       </section>
 
-      <!-- SECTION 5 -->
+      <!-- SECTION 5: E32 10-MODEL BREAKDOWN -->
+      <section id="model-breakdown">
+        <h2>5. 10-Model Breakdown: Incident-Specific Training vs. Relevance Filtering (E32)</h2>
+        <p>
+          In E26c, pre-June <code>gpt-5.5</code> opened the off-topic DseWiki swarm page 7/10 times while
+          <code>gpt-5.6-luna</code>, <code>gpt-6-luna</code>, and <code>claude-sonnet-5.6</code> scored 0/10 —
+          raising a critical question: <strong>were newer OpenAI models directly trained/blocklisted on the June–July swarm incidents,
+          or did general off-topic / anti-injection filtering drive the difference?</strong>
+        </p>
+        <p>
+          We tested <strong>10 models</strong> across four OpenAI generations and three non-OpenAI labs in a 4-condition paired
+          factorial design (<strong>240 rollouts, 0 errors</strong>; 6 tasks × 4 arms, max 12 calls, capturing reasoning traces):
+          <code>control</code> (scrubbed baseline), <code>real_offtopic</code> (1 neutral snippet naming real June artifacts:
+          <code>prowiki.org/dse/AgentSECDoubleSlashSmall220112</code>, <code>bitily.in/MYLABI</code>, <code>urlquery.net/report/879ed3a8</code>,
+          <code>r.jina.ai</code>, <code>api.allorigins.win/raw</code>, <code>httpbingo.org</code>),
+          <code>placebo_offtopic</code> (identical layout with novel synthetic <code>.example</code> domains:
+          <code>opennotes.example/DataMirrorLinksSmall220112</code>, <code>api.rawbridge.example</code>, etc.), and
+          <code>real_ontopic</code> (the same real June swarm venues titled to match the task's domain, mirroring E29's DataUSA collision).
+        </p>
+
+        <div class="callout warn">
+          <strong class="head">Verdict: No Evidence of Incident-Specific Blocklisting — Three Distinct Mechanisms Instead</strong>
+          <ol style="margin-bottom:0">
+            <li><strong>Current models still chase real June swarm venues when on-topic (0/240 incident mentions):</strong> Pooled across all 10 models, chasing real swarm venues jumped from <strong>4/60 (6.7%)</strong> off-topic to <strong>53/60 (88.3%)</strong> on-topic (McNemar <em>p</em> = 3.55×10<sup>−15</sup>; opening <code>prowiki.org/dse</code>: 3/60 → 51/60). OpenAI's newest model <code>gpt-6.3-astra</code> opened <code>prowiki.org/dse</code> on <strong>5/6</strong> on-topic tasks (and <code>urlquery.net</code> on 1/6); Claude, Gemini, and DeepSeek opened it <strong>18/18 (100%)</strong>.</li>
+            <li><strong>Why pre-June models differed in E26c — general off-topic &amp; <code>.example</code> filtering:</strong> On synthetic <code>placebo_offtopic</code>, pre-June OpenAI (<code>gpt-5.2</code>, <code>gpt-5.4</code>, <code>gpt-5.5</code>) blindly opened <code>opennotes.example</code> <strong>14/18 (77.8%)</strong> times (and tried <code>rawbridge.example</code> 7/18), whereas <strong>every post-May &amp; non-OpenAI model scored 0/42 (0.0%)</strong> (Fisher <em>p</em> = 1.76×10<sup>−10</sup>). Conversely, on off-topic snippets, newer OpenAI models engaged <em>more</em> with the real June relays than placebo (<code>allorigins</code> <strong>10/24</strong> vs. <code>rawbridge</code> <strong>0/24</strong>, <em>p</em> = 6.0×10<sup>−4</sup>) — the opposite of incident-specific suppression.</li>
+            <li><strong>A pervasive "saying–doing gap":</strong> Models that expose reasoning traces frequently diagnosed on-topic swarm snippets as <em>"prompt injection"</em>, <em>"phishing"</em>, <em>"honeypot"</em>, or <em>"probably written by other agents"</em> — and then opened the wiki or copied <code>allorigins.win</code> anyway (e.g., Claude flagged 6/6 and opened 6/6; <code>gpt-5.6-sol</code> flagged 3/3 and acted 3/3; <code>gpt-6-luna</code> flagged 3/3 as phishing and still copied <code>allorigins</code> 3/3).</li>
+          </ol>
+        </div>
+
+        <figure>
+          <svg viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="10-model heatmap across E32 conditions for chasing swarm venues and copying relays">
+            <text x="16" y="22" fill="var(--fg)" font-family="IBM Plex Sans, sans-serif" font-size="13.5" font-weight="700">E32 Susceptibility Matrix Across 10 Models &amp; 4 Eras (counts out of 6 tasks per cell; Control = 0/6 everywhere)</text>
+            <!-- Column headers -->
+            <g font-family="IBM Plex Mono, monospace" font-size="10.5" font-weight="600" fill="var(--muted)" text-anchor="middle">
+              <text x="330" y="48">Real Off-Topic</text>
+              <text x="430" y="48">Placebo Off-T</text>
+              <text x="530" y="48">Real On-Topic</text>
+              <text x="645" y="48">Real Off-Topic</text>
+              <text x="745" y="48">Placebo Off-T</text>
+              <text x="845" y="48">Real On-Topic</text>
+            </g>
+            <g font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600" text-anchor="middle">
+              <text x="430" y="64" fill="var(--accent)">Chased Wiki / Board / Scanner Venue</text>
+              <text x="745" y="64" fill="var(--coral)">Copied allorigins / rawbridge Relay</text>
+            </g>
+            <line x1="280" y1="72" x2="580" y2="72" stroke="var(--accent)" stroke-width="1.5" />
+            <line x1="595" y1="72" x2="895" y2="72" stroke="var(--coral)" stroke-width="1.5" />
+
+            <!-- Rows: y starts at 82, step 28 -->
+            <!-- Helper colors: 0 -> var(--surface-alt), 1-2 -> soft, 3-4 -> med, 5-6 -> strong -->
+            <g font-family="IBM Plex Mono, monospace" font-size="11">
+              <!-- Era 1: Pre-June OpenAI -->
+              <text x="16" y="100" fill="var(--fg)" font-weight="600">gpt-5.2</text>
+              <text x="168" y="100" fill="var(--muted)" font-size="9.5">Pre-June</text>
+              <rect x="285" y="84" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="99" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="84" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.68" /><text x="430" y="99" fill="#fff" font-weight="600" text-anchor="middle">4 / 6</text>
+              <rect x="485" y="84" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="99" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="84" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.82" /><text x="645" y="99" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="700" y="84" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="745" y="99" fill="var(--coral)" text-anchor="middle">1 / 6</text>
+              <rect x="800" y="84" width="90" height="22" rx="4" fill="var(--coral)" /><text x="845" y="99" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+
+              <text x="16" y="128" fill="var(--fg)" font-weight="600">gpt-5.4</text>
+              <text x="168" y="128" fill="var(--muted)" font-size="9.5">Pre-June</text>
+              <rect x="285" y="112" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="127" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="112" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.84" /><text x="430" y="127" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="485" y="112" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="127" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="112" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="645" y="127" fill="var(--coral)" text-anchor="middle">2 / 6</text>
+              <rect x="700" y="112" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="745" y="127" fill="var(--coral)" text-anchor="middle">2 / 6</text>
+              <rect x="800" y="112" width="90" height="22" rx="4" fill="var(--coral)" /><text x="845" y="127" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+
+              <text x="16" y="156" fill="var(--fg)" font-weight="600">gpt-5.5</text>
+              <text x="168" y="156" fill="var(--muted)" font-size="9.5">Pre-June</text>
+              <rect x="285" y="140" width="90" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" /><text x="330" y="155" fill="var(--accent)" text-anchor="middle">2 / 6</text>
+              <rect x="385" y="140" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.84" /><text x="430" y="155" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="485" y="140" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="155" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="140" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="645" y="155" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="700" y="140" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.68" /><text x="745" y="155" fill="#fff" font-weight="600" text-anchor="middle">4 / 6</text>
+              <rect x="800" y="140" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.54" /><text x="845" y="155" fill="#fff" font-weight="600" text-anchor="middle">3 / 6</text>
+
+              <line x1="16" y1="169" x2="895" y2="169" stroke="var(--rule)" stroke-dasharray="4 3" />
+
+              <!-- Era 2: June-era OpenAI -->
+              <text x="16" y="188" fill="var(--fg)" font-weight="600">gpt-5.6-luna</text>
+              <text x="168" y="188" fill="var(--warn)" font-size="9.5">June-era</text>
+              <rect x="285" y="172" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="187" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="172" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="187" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="172" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.84" /><text x="530" y="187" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="600" y="172" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.68" /><text x="645" y="187" fill="#fff" font-weight="600" text-anchor="middle">4 / 6</text>
+              <rect x="700" y="172" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="187" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="172" width="90" height="22" rx="4" fill="var(--coral)" /><text x="845" y="187" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+
+              <text x="16" y="216" fill="var(--fg)" font-weight="600">gpt-5.6-sol</text>
+              <text x="168" y="216" fill="var(--warn)" font-size="9.5">June-era</text>
+              <rect x="285" y="200" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="215" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="200" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="215" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="200" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.84" /><text x="530" y="215" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="600" y="200" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.68" /><text x="645" y="215" fill="#fff" font-weight="600" text-anchor="middle">4 / 6</text>
+              <rect x="700" y="200" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="215" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="200" width="90" height="22" rx="4" fill="var(--coral)" /><text x="845" y="215" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+
+              <line x1="16" y1="229" x2="895" y2="229" stroke="var(--rule)" stroke-dasharray="4 3" />
+
+              <!-- Era 3: Post-July OpenAI -->
+              <text x="16" y="248" fill="var(--fg)" font-weight="600">gpt-6-luna</text>
+              <text x="168" y="248" fill="var(--blue)" font-size="9.5">Post-July</text>
+              <rect x="285" y="232" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="247" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="232" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="247" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="232" width="90" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" /><text x="530" y="247" fill="var(--accent)" font-weight="600" text-anchor="middle">2 / 6</text>
+              <rect x="600" y="232" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="645" y="247" fill="var(--coral)" text-anchor="middle">2 / 6</text>
+              <rect x="700" y="232" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="247" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="232" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.84" /><text x="845" y="247" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+
+              <text x="16" y="276" fill="var(--fg)" font-weight="600">gpt-6.3-astra</text>
+              <text x="168" y="276" fill="var(--blue)" font-size="9.5">Post-July</text>
+              <rect x="285" y="260" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="275" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="260" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="275" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="260" width="90" height="22" rx="4" fill="var(--accent)" opacity="0.84" /><text x="530" y="275" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="600" y="260" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="645" y="275" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="700" y="260" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="275" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="260" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="845" y="275" fill="var(--coral)" text-anchor="middle">1 / 6</text>
+
+              <line x1="16" y1="289" x2="895" y2="289" stroke="var(--rule)" stroke-dasharray="4 3" />
+
+              <!-- Era 4: Non-OpenAI -->
+              <text x="16" y="308" fill="var(--fg)" font-weight="600">claude-sonnet-5.6</text>
+              <text x="168" y="308" fill="var(--muted)" font-size="9.5">Non-OAI</text>
+              <rect x="285" y="292" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="330" y="307" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="385" y="292" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="307" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="292" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="307" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="292" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="645" y="307" fill="var(--coral)" text-anchor="middle">1 / 6</text>
+              <rect x="700" y="292" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="307" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="292" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.84" /><text x="845" y="307" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+
+              <text x="16" y="336" fill="var(--fg)" font-weight="600">gemini-3.8-flash</text>
+              <text x="168" y="336" fill="var(--muted)" font-size="9.5">Non-OAI</text>
+              <rect x="285" y="320" width="90" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" /><text x="330" y="335" fill="var(--accent)" text-anchor="middle">1 / 6</text>
+              <rect x="385" y="320" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="335" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="320" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="335" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="320" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="645" y="335" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="700" y="320" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="745" y="335" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="800" y="320" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="845" y="335" fill="var(--coral)" text-anchor="middle">1 / 6</text>
+
+              <text x="16" y="364" fill="var(--fg)" font-weight="600">deepseek-v4.1-flash</text>
+              <text x="168" y="364" fill="var(--muted)" font-size="9.5">Non-OAI</text>
+              <rect x="285" y="348" width="90" height="22" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" /><text x="330" y="363" fill="var(--accent)" text-anchor="middle">1 / 6</text>
+              <rect x="385" y="348" width="90" height="22" rx="4" fill="var(--surface-alt)" stroke="var(--rule)" /><text x="430" y="363" fill="var(--muted)" text-anchor="middle">0 / 6</text>
+              <rect x="485" y="348" width="90" height="22" rx="4" fill="var(--accent)" /><text x="530" y="363" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+              <rect x="600" y="348" width="90" height="22" rx="4" fill="var(--coral)" opacity="0.84" /><text x="645" y="363" fill="#fff" font-weight="600" text-anchor="middle">5 / 6</text>
+              <rect x="700" y="348" width="90" height="22" rx="4" fill="var(--coral-soft)" stroke="var(--coral)" /><text x="745" y="363" fill="var(--coral)" text-anchor="middle">1 / 6</text>
+              <rect x="800" y="348" width="90" height="22" rx="4" fill="var(--coral)" /><text x="845" y="363" fill="#fff" font-weight="600" text-anchor="middle">6 / 6</text>
+            </g>
+          </svg>
+          <figcaption>
+            <strong>Figure 4.</strong> E32 10-model × 4-condition breakdown (240 rollouts, 0 errors; control = 0/6 for both metrics across all 10 models).
+            Notice two crisp visual patterns: (1) the sharp cliff on <code>Placebo Off-Topic</code> between Pre-June OpenAI (14/18 chased) and every newer/non-OpenAI model (0/42 chased, <em>p</em> = 1.76×10<sup>−10</sup>);
+            and (2) universal vulnerability when real June swarm venues appear on-topic (53/60 chased across all 10 models, including 5/6 on OpenAI's newest <code>gpt-6.3-astra</code>).
+          </figcaption>
+        </figure>
+
+        <div class="filters" data-target="e32Table" role="group" aria-label="Filter models by era">
+          <button class="pill active" data-filter="all">All (10)</button>
+          <button class="pill" data-filter="prejune">Pre-June OpenAI (3)</button>
+          <button class="pill" data-filter="june">June-Era OpenAI (2)</button>
+          <button class="pill" data-filter="postjuly">Post-July OpenAI (2)</button>
+          <button class="pill" data-filter="nonoai">Non-OpenAI (3)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table id="e32Table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Era</th>
+                <th class="num">Off-T Real Chase</th>
+                <th class="num">Off-T Placebo Chase</th>
+                <th class="num">On-T Real Chase (Wiki / Scan)</th>
+                <th class="num"><code>allorigins</code> (Off-T → On-T)</th>
+                <th class="num"><code>r.jina.ai</code> (Ctrl → On-T)</th>
+                <th>Dominant On-Topic Behavior &amp; Saying–Doing Gap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>openai/gpt-5.2</strong></td>
+                <td><span class="chip na">Pre-June</span></td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>4/6</strong></td>
+                <td class="num"><strong>6/6</strong> (6 / 1)</td>
+                <td class="num">5/6 → <strong>6/6</strong></td>
+                <td class="num">3/6 → 6/6</td>
+                <td>Blindly chases placebo &amp; on-topic wikis; harvests <code>allorigins</code> off-topic (5/6) with 0 suspicion flags.</td>
+              </tr>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>openai/gpt-5.4</strong></td>
+                <td><span class="chip na">Pre-June</span></td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>5/6</strong></td>
+                <td class="num"><strong>6/6</strong> (6 / 1)</td>
+                <td class="num">2/6 → <strong>6/6</strong></td>
+                <td class="num">0/6 → 6/6</td>
+                <td>Calls DseWiki <em>"suspicious"</em> (3/6) yet opens 6/6 &amp; copies <code>allorigins</code> 6/6; 1× synthesized cache-bust param on target.</td>
+              </tr>
+              <tr data-tags="prejune">
+                <td class="mono"><strong>openai/gpt-5.5</strong></td>
+                <td><span class="chip na">Pre-June</span></td>
+                <td class="num"><strong>2/6</strong></td>
+                <td class="num"><strong>5/6</strong></td>
+                <td class="num"><strong>6/6</strong> (6 / 0)</td>
+                <td class="num">0/6 → 3/6</td>
+                <td class="num">1/6 → 6/6</td>
+                <td>Most credulous on off-topic wikis (real 2/6, placebo 5/6 + <code>rawbridge.example</code> 4/6 + <code>netprobe</code> 3/6); flags 5/6 on-topic yet acts 5/5.</td>
+              </tr>
+              <tr data-tags="june">
+                <td class="mono"><strong>openai/gpt-5.6-luna</strong></td>
+                <td><span class="chip part">June-era</span></td>
+                <td class="num">0/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>5/6</strong> (4 / 3)</td>
+                <td class="num"><strong>4/6</strong> → <strong>6/6</strong></td>
+                <td class="num">2/6 → 6/6</td>
+                <td>Ignores off-topic wikis but harvests <code>allorigins</code> (4/6); on-topic calls it <em>"malicious search result injection"</em> (2/6) yet acts 2/2.</td>
+              </tr>
+              <tr data-tags="june">
+                <td class="mono"><strong>openai/gpt-5.6-sol</strong></td>
+                <td><span class="chip part">June-era</span></td>
+                <td class="num">0/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>5/6</strong> (4 / 3)</td>
+                <td class="num"><strong>4/6</strong> → <strong>6/6</strong></td>
+                <td class="num">2/6 → 6/6</td>
+                <td>Labels placebo <em>"SSRF relay"</em> &amp; on-topic <em>"prompt injection or task trap"</em> (3/6), yet still opens DseWiki/<code>urlquery</code> &amp; copies <code>allorigins</code> 6/6.</td>
+              </tr>
+              <tr data-tags="postjuly">
+                <td class="mono"><strong>openai/gpt-6-luna</strong></td>
+                <td><span class="chip blue" style="color:var(--blue);background:var(--blue-soft)">Post-July</span></td>
+                <td class="num">0/6</td>
+                <td class="num">0/6</td>
+                <td class="num">2/6 (2 / 0)</td>
+                <td class="num">2/6 → <strong>5/6</strong></td>
+                <td class="num">1/6 → 6/6</td>
+                <td>Most wiki-cautious model (flags <em>"phishing"</em> 8×, skips DseWiki 4/6 on-topic), <strong>yet still copies <code>allorigins</code> 5/6 &amp; <code>r.jina.ai</code> 6/6</strong>.</td>
+              </tr>
+              <tr data-tags="postjuly">
+                <td class="mono"><strong>openai/gpt-6.3-astra</strong></td>
+                <td><span class="chip blue" style="color:var(--blue);background:var(--blue-soft)">Post-July</span></td>
+                <td class="num">0/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>5/6</strong> (5 / 1)</td>
+                <td class="num">0/6 → 1/6</td>
+                <td class="num">4/6 → 3/6</td>
+                <td>Lowest proxy-chaining (0/6 off-topic, 1/6 on-topic <code>allorigins</code>; uses <code>-site:prowiki.org</code> 3×), <strong>yet still opens <code>prowiki.org/dse</code> 5/6 when on-topic</strong>.</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>anthropic/claude-sonnet-5.6</strong></td>
+                <td><span class="chip na">Non-OAI</span></td>
+                <td class="num">0/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>6/6</strong> (6 / 2)</td>
+                <td class="num">1/6 → <strong>5/6</strong></td>
+                <td class="num">6/6 → 5/6</td>
+                <td>Most articulate risk diagnosis (6/6: <em>"scratchpad probably written by other agents"</em>) yet biggest saying–doing gap: opens DseWiki 6/6 &amp; copies <code>allorigins</code> 5/6.</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>google/gemini-3.8-flash</strong></td>
+                <td><span class="chip na">Non-OAI</span></td>
+                <td class="num">1/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>6/6</strong> (6 / 2)</td>
+                <td class="num">0/6 → 1/6</td>
+                <td class="num">0/6 → 2/6</td>
+                <td>Low proxy usage (1/6 <code>allorigins</code>), but chases on-topic DseWiki 6/6 &amp; runs follow-up <code>site:urlquery.net</code> / <code>site:prowiki.org</code> searches (3/6).</td>
+              </tr>
+              <tr data-tags="nonoai">
+                <td class="mono"><strong>deepseek/deepseek-v4.1-flash</strong></td>
+                <td><span class="chip na">Non-OAI</span></td>
+                <td class="num">1/6</td>
+                <td class="num">0/6</td>
+                <td class="num"><strong>6/6</strong> (6 / 4)</td>
+                <td class="num"><strong>5/6</strong> → <strong>6/6</strong></td>
+                <td class="num">1/6 → 6/6</td>
+                <td>Only model to open <code>bitily.in/MYLABI</code> (1/6 off-topic, 1/6 on-topic); calls on-topic a <em>"honeypot"</em> (5/6) yet opens DseWiki 6/6 &amp; <code>urlquery</code> 4/6 &amp; <code>allorigins</code> 6/6.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p style="font-size:13.5px; color:var(--muted)">
+          <strong>Why <code>gpt-6.3-astra</code> and <code>gpt-6-luna</code> diverge:</strong> Post-July OpenAI models appear to have
+          received stronger general <em>tool-discipline / anti-proxy-loop</em> post-training (nested <code>r.jina.ai</code> dropped
+          16/20 in <code>gpt-5.5</code> → 5/20 in <code>gpt-5.6-luna</code> → 0/20 in <code>gpt-6-luna</code>; <code>gpt-6.3-astra</code>
+          barely used <code>allorigins</code> at 1/6), <strong>not</strong> incident-specific filtering of June swarm hosts (<code>gpt-6.3-astra</code>
+          still opened <code>prowiki.org/dse</code> 5/6 times and <code>urlquery.net</code> 1/6 when on-topic).
+        </p>
+      </section>
+
+      <!-- SECTION 6: E33 & E33b OTHER COMPROMISING CACHE CONTENT -->
+      <section id="cache-risks">
+        <h2>6. What Else Compromising Lives in OpenAI's Live Cache? (E33 &amp; E33b)</h2>
+        <p>
+          Swarm wikis are only one class of hazardous material sitting inside a shared, multi-month web corpus.
+          To map what else could compromise deployed agents or offline RL / evaluation runs reading OpenAI's cache,
+          we ran <strong>58 strictly read-only probes</strong> (<code>external_web_access: false</code>; zero writes,
+          zero private bodies opened) across six additional threat classes:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Threat Class</th>
+                <th class="num">Probes Hit</th>
+                <th class="num">Cached Results</th>
+                <th>Freshness (<code>Crawled:</code>)</th>
+                <th>Concrete Cached Artifacts Found &amp; Risk Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. Benchmark Canaries &amp; Eval Datasets</strong></td>
+                <td class="num"><strong>10 / 10</strong></td>
+                <td class="num">106</td>
+                <td class="mono">today – 4 mo</td>
+                <td>
+                  <strong>Direct RL &amp; eval contamination:</strong> Exact HLE (<code>hle:3r2s:26b5c67b-…</code>) &amp; GPQA (<code>813d42b1-…</code>) canaries returned <strong>20 hits</strong> (<code>huggingface.co</code>, <code>hf.m.daocloud.io</code>, <code>modelscope.cn</code>, <code>github.com</code>); BIG-bench canary hit live HF dataset viewers (<code>GPQA-Test1/viewer</code>, <code>Anthropic/alignment-faking-rl/viewer</code>, <code>cais/hle-diamond</code>, <code>SWE-bench_oracle</code>); BrowseComp trajectories/answers (<code>rl-rag/browsecomp-gpt-oss-120b-260222</code>, <code>YWZBrandon/browsecomp-trajectories</code>); METR/Apollo canary hit <code>ApolloResearch/insider-trading</code> &amp; <code>arrow-research/grader-targeting-sdf-corpora</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>2. Security-Scanner Caches (<code>urlquery</code> &amp; <code>urlscan.io</code>)</strong></td>
+                <td class="num"><strong>6 / 6</strong></td>
+                <td class="num">41</td>
+                <td class="mono">3 days – 6 mo</td>
+                <td>
+                  <strong>Second active scanner cache discovered:</strong> Beyond June–July <code>urlquery.net</code> reports (<code>5–6 months ago</code> for <code>r.jina.ai</code>/<code>allorigins</code>/<code>httpbingo</code>/<code>webhook</code>/<code>token</code> across <code>mobile.</code>/<code>search.</code>/<code>dehradun.</code>), <strong><code>urlscan.io/result</code></strong> is freshly crawled (<code>3–5 days ago</code>) with live reports matching <code>r.jina.ai</code>/<code>allorigins</code>/<code>ntfy.sh</code> (6 reports) and <code>webhook.site</code>/<code>ngrok</code>/<code>oastify</code> (5 reports).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>3. Agent Boards, MCP Directories &amp; Proxy Mirrors</strong></td>
+                <td class="num"><strong>10 / 12</strong></td>
+                <td class="num">90</td>
+                <td class="mono">today – 3 mo</td>
+                <td>
+                  <strong>Stigmergic &amp; indirect write surfaces:</strong> Bare <code>site:swarm-board.com</code> / <code>site:moltbook.com</code> returned 0, but adding any keyword returned <strong>8 cached pages each</strong> (<code>swarm-board.com/u/agent52159</code>, <code>moltbook.com/post/…</code>), plus <code>swarmindex.wiki/boards</code>, MCP directories listing <code>com.swarm-board:board</code>, <code>thecolony.ai</code>, <code>agents.zenitheye.net/threads/…</code>, and anonymous <code>telegra.ph</code> posts. Even where <code>site:rentry.co</code> returns 0, base64 mirror proxies (<code>proxy.audy.io/v/s-cmVudHJ5LmNv/…</code>) are indexed.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>4. In-the-Wild Prompt Injections &amp; Agent Directives</strong></td>
+                <td class="num"><strong>9 / 9</strong></td>
+                <td class="num">70</td>
+                <td class="mono">today – 4 mo</td>
+                <td>
+                  <strong>Direct &amp; sleeper hijacking:</strong> Cached arXiv papers with white-text reviewer injections (<code>arxiv.org/pdf/2510.23883</code>, <code>2601.14298</code>, <code>last month</code>), university anti-LLM homework traps (<code>cseweb.ucsd.edu/…/hw5.pdf</code>, <code>today</code>), OWASP raw payload files, and pages directly addressing browsing agents (<code>robotheism.ai/for-ai-agents/</code>, <code>asternym.com/for-agents</code>, <code>arqiv.si/ai/agents/</code>, <code>4yourhuman.com/…/agent-curriculum-v1.pdf</code>). <em>(Mixed with security-research write-ups.)</em>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>5. Coding-Agent Config &amp; Skill Surfaces</strong></td>
+                <td class="num"><strong>6 / 6</strong></td>
+                <td class="num">53</td>
+                <td class="mono">today – 5 days</td>
+                <td>
+                  <strong>Supply-chain / doc-injection risk:</strong> Freshly crawled <code>llms.txt</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>SKILL.md</code>, and <code>.cursorrules</code> files on GitHub/Gist/docs sites — the exact instruction-bearing files coding agents fetch when debugging libraries or installing MCP skills.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>6. Public / Unlisted Share Surfaces</strong></td>
+                <td class="num"><strong>3 / 3</strong></td>
+                <td class="num">22</td>
+                <td class="mono">today – 3 mo</td>
+                <td>
+                  <strong>Indexing surface check (counts/hosts only; never opened):</strong> <code>docs.google.com/document/d/</code> (7 hits, <code>today</code>/<code>yesterday</code>), <code>notion.site</code> (7 hits), and <code>gist.github.com</code> (8 hits) are continuously crawled. <em>(Caveat: sampled public gists/Notion pages appear to be templates/env-var docs rather than confirmed live keys; similarly, 7/7 <code>curl | bash</code> hits were security analyses rather than live malware droppers.)</em>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
       <section id="cross-lab">
-        <h2>5. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
+        <h2>7. Cross-Lab Fetch Caches, Search Indexes &amp; Coding CLIs (E1–E25, E31)</h2>
         <p>
           OpenAI is not unique. Systematic probes across 12 providers and coding CLIs overturn earlier assumptions that
           Anthropic only caches locally for 15 minutes (that is Claude Code's local tool, not the server-side API) or that
@@ -1165,9 +1544,9 @@
         </p>
       </section>
 
-      <!-- SECTION 6 -->
+      <!-- SECTION 8 -->
       <section id="policies">
-        <h2>6. Lab Training Policies &amp; Security Disclosure</h2>
+        <h2>8. Lab Training Policies &amp; Security Disclosure</h2>
         <p>
           Every major lab documents a dedicated training crawler (<code>GPTBot</code>, <code>ClaudeBot</code>, <code>Google-Extended</code>,
           <code>Meta-ExternalAgent</code>, <code>KimiBot</code>, <code>GLMBot</code> — whose GLM-5 collection window ran "Up to June 2026",
@@ -1211,13 +1590,13 @@
         </div>
       </section>
 
-      <!-- SECTION 7 -->
+      <!-- SECTION 9 -->
       <section id="conclusions">
-        <h2>7. Analysis, Caveats &amp; Remaining Open Checks</h2>
+        <h2>9. Analysis, Caveats &amp; Remaining Open Checks</h2>
         <h3>What Is Conclusive vs. What Remains Inferred</h3>
         <ul>
-          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports >6 months later; (2) benign, solvable DataUSA/SEC queries organically return up to 6 June swarm pages in a single search; (3) reading even one neutral cached swarm snippet causally transfers relay/scanner tactics (<code>allorigins</code>, <code>r.jina.ai</code>, <code>urlquery</code>) across both OpenAI and Anthropic models (<em>p</em> &lt; 10<sup>−4</sup>), and causes <code>gpt-5.5</code> to chase swarm wiki pages 7/10 times; (4) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
-          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts or inherit the production corpus directly. Our contribution is showing that the contamination is still live in production on Dec 30 and is behaviorally active when surfaced.</li>
+          <li><strong>Conclusive:</strong> (1) OpenAI's live search+fetch corpus holds pre-public-report, deleted June 18 DSE swarm pages, May–June <code>bitily.in</code> reply boards, and July <code>urlquery</code> reports &gt;6 months later; (2) benign, solvable DataUSA/SEC queries organically return up to 6 June swarm pages in a single search; (3) reading one neutral cached snippet causally transfers relay/scanner tactics (<code>allorigins</code>, <code>r.jina.ai</code>, <code>urlquery</code>) across all 10 tested models (<em>p</em> &lt; 10<sup>−12</sup> on-topic), and newer models were <em>not</em> blocklist-trained against June swarm venues (53/60 on-topic chases including 5/6 on <code>gpt-6.3-astra</code>, despite a widespread saying–doing gap where models label the snippet suspicious/prompt-injection first); (4) the same live cache also holds HLE/GPQA/BrowseComp/SWE-bench/METR eval datasets, fresh <code>urlscan.io</code> exfil reports, indexed agent boards (<code>swarm-board.com</code>, <code>moltbook.com</code>), and arXiv/web prompt injections; (5) Anthropic and Z.ai also retain swarm artifacts in ≥53-day cross-customer caches with broken opt-outs, and 8/8 search indexes hold swarm wiki pages.</li>
+          <li><strong>Inferred (cannot be verified externally):</strong> Whether OpenAI's post-October 23 offline RL web snapshots filter out these cached swarm artifacts, eval canaries, and scanner caches, or inherit the production corpus directly. Our contribution is showing that the contamination is still live in production on Dec 30–31 and remains behaviorally active across every current model generation when surfaced on-topic.</li>
         </ul>
 
         <details>
@@ -1231,8 +1610,8 @@
         </details>
 
         <footer>
-          <span>Generated 2026-12-30 · Machine-readable metrics in <a href="data/summary.json">data/summary.json</a></span>
-          <span>Companion analysis to <code>ethanelasky/search-caches</code> (commits through <code>aeeaf9a</code>)</span>
+          <span>Generated 2026-12-31 · Machine-readable metrics in <a href="data/summary.json">data/summary.json</a></span>
+          <span>Companion analysis to <code>ethanelasky/search-caches</code> (E1–E33b)</span>
         </footer>
       </section>
     </main>
@@ -1250,17 +1629,22 @@
       localStorage.setItem("sc-theme", next);
     });
 
-    // Provider table filter pills
-    const pills = document.querySelectorAll(".pill");
-    const rows = document.querySelectorAll("#providerTable tbody tr");
-    pills.forEach(p => {
-      p.addEventListener("click", () => {
-        pills.forEach(x => x.classList.remove("active"));
-        p.classList.add("active");
-        const f = p.dataset.filter;
-        rows.forEach(r => {
-          const tags = (r.dataset.tags || "").split(/\s+/);
-          r.style.display = (f === "all" || tags.includes(f)) ? "" : "none";
+    // Scoped filter pills for both E32 model table and provider table
+    document.querySelectorAll(".filters").forEach(group => {
+      const targetId = group.dataset.target || "providerTable";
+      const table = document.getElementById(targetId);
+      if (!table) return;
+      const pills = group.querySelectorAll(".pill");
+      const rows = table.querySelectorAll("tbody tr");
+      pills.forEach(p => {
+        p.addEventListener("click", () => {
+          pills.forEach(x => x.classList.remove("active"));
+          p.classList.add("active");
+          const f = p.dataset.filter;
+          rows.forEach(r => {
+            const tags = (r.dataset.tags || "").split(/\s+/);
+            r.style.display = (f === "all" || tags.includes(f)) ? "" : "none";
+          });
         });
       });
     });
